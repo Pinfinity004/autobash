@@ -1,7 +1,8 @@
 package com.pratik.imagetap;
 /** Fair bounded batches; a pending detection is rechecked in the next frame. */
 final class TargetSchedule {
-    private int cursor,priorityStreak;
+    private int cursor,priorityStreak,deferred=-1,retries;
+    void defer(int id){if(deferred==id)retries++;else{deferred=id;retries=1;}cursor=retries<=2?id:id+1;}
     int[] next(int count,int priority){return next(count,priority,4);}
     int[] next(int count,int priority,int maximum){
         if(count<=0)return new int[0];

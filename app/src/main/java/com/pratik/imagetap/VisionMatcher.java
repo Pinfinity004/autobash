@@ -74,15 +74,22 @@ public final class VisionMatcher {
         Mat color=new Mat(),gray=new Mat(),alpha=new Mat(),result=new Mat(),view=f.gray.submat(top,bottom,left,right);
         MatOfDouble mean=new MatOfDouble(),std=new MatOfDouble();
         try{
-            Imgproc.resize(original,color,new Size(w,h),0,0,scale*f.factor<1?Imgproc.INTER_AREA:Imgproc.INTER_LINEAR);Imgproc.cvtColor(color,gray,Imgproc.COLOR_RGBA2GRAY);Core.extractChannel(color,alpha,3);Imgproc.threshold(alpha,alpha,32,255,Imgproc.THRESH_BINARY);
-            Core.meanStdDev(gray,mean,std,alpha);if(std.toArray().length==0||Core.countNonZero(alpha)<32)return null;
+            Imgproc.resize(original,color,new Size(w,h),0,0,scale*f.factor<1?Imgproc.INTER_AREA:Imgproc.INTER_LINEAR);Imgproc.cvtColor(color,gray,Imgproc.COLOR_RGBA2GRAY);Core.extractChannel(color,alpha,3);Imgproc.threshold(alpha,alpha,127,255,Imgproc.THRESH_BINARY);
+            Core.meanStdDev(gray,mean,std,alpha);if(std.toArray().length==0||Core.countNonZero(alpha)<16)return null;
             boolean transparent=Core.countNonZero(alpha)<w*h;
-            if(std.toArray()[0]<3){
-                if(!transparent)return null;
-                // A single-color transparent icon still has a distinctive alpha silhouette.
-                Imgproc.Canny(alpha,gray,50,120);if(Core.countNonZero(gray)<8)return null;view.release();view=f.edges.submat(top,bottom,left,right);
-                Imgproc.matchTemplate(view,gray,result,Imgproc.TM_CCOEFF_NORMED);
-            }else if(transparent)Imgproc.matchTemplate(view,gray,result,Imgproc.TM_CCORR_NORMED,alpha);else Imgproc.matchTemplate(view,gray,result,Imgproc.TM_CCOEFF_NORMED);
+            if(transparent){
+                // Candidate generation follows the retained silhouette, not the erased scenery.
+                Mat intensity=gray.clone(),colorResult=new Mat(),intensityView=f.gray.submat(top,bottom,left,right),shape=new Mat(),inside=new Mat(),internal=new Mat(),kernel=Imgproc.getStructuringElement(Imgproc.MORPH_RECT,new Size(3,3));
+                try{Imgproc.Canny(alpha,shape,50,120);Imgproc.erode(alpha,inside,kernel);Imgproc.Canny(gray,internal,50,120);Core.bitwise_and(internal,inside,internal);Core.bitwise_or(shape,internal,gray);
+                    if(Core.countNonZero(gray)<4)return null;
+                    view.release();view=f.edges.submat(top,bottom,left,right);
+                    Imgproc.matchTemplate(view,gray,result,Imgproc.TM_CCORR);Core.multiply(result,new Scalar(1.0/(Core.countNonZero(gray)*255.0*255.0)),result);
+                    Core.patchNaNs(result,0);
+                    Imgproc.matchTemplate(intensityView,intensity,colorResult,Imgproc.TM_SQDIFF,alpha);
+                    Core.max(colorResult,new Scalar(0),colorResult);Core.multiply(colorResult,new Scalar(1.0/(Core.countNonZero(alpha)*255.0*255.0)),colorResult);Core.sqrt(colorResult,colorResult);Core.multiply(colorResult,new Scalar(-1),colorResult);Core.add(colorResult,new Scalar(1),colorResult);
+                    Core.addWeighted(result,.35,colorResult,.65,0,result);
+                }finally{intensity.release();colorResult.release();intensityView.release();shape.release();inside.release();internal.release();kernel.release();}
+            }else {if(std.toArray()[0]<3)return null;Imgproc.matchTemplate(view,gray,result,Imgproc.TM_CCOEFF_NORMED);}
             f.maskCandidates(result,left,top,w,h);Core.patchNaNs(result,0);byte[] target=new byte[w*h*4];color.get(0,0,target);Hit best=null;
             for(int peak=0;peak<20&&!expired(deadline);peak++){
                 Core.MinMaxLocResult mm=Core.minMaxLoc(result);if(Double.isFinite(mm.maxVal)&&mm.maxVal<.55)break;
@@ -91,7 +98,7 @@ public final class VisionMatcher {
                 if(!Double.isFinite(mm.maxVal)||!f.allowed(x,y,w,h))continue;
                 int required=f.accuracy(x,y,w,h);if(required<0)continue;
                 if(required==100){Hit exact=exact(f,original,x,y,w,h);if(exact!=null)return exact;f.observe(verify(f.pixels,f.width,target,w,h,x,y),100,true);continue;}
-                double score=verify(f.pixels,f.width,target,w,h,x,y);f.observe(score,required,false);
+                double score=transparent?verifyMasked(f,target,w,h,x,y,gray):verify(f.pixels,f.width,target,w,h,x,y);f.observe(score,required,false);
                 if(score+1e-6<required)continue;
                 Hit hit=new Hit((int)Math.round(x/f.factor),(int)Math.round(y/f.factor),(int)Math.round(w/f.factor),(int)Math.round(h/f.factor),score,required);
                 if(f.originalAllowed(hit.x,hit.y,hit.width,hit.height)&&(best==null||hit.score>best.score))best=hit;
@@ -102,23 +109,31 @@ public final class VisionMatcher {
     private static int u(byte b){return b&255;}
     private static double lum(byte[] p,int i){return .299*u(p[i])+.587*u(p[i+1])+.114*u(p[i+2]);}
     private static double verify(byte[] screen,int sw,byte[] target,int w,int h,int x,int y){
-        boolean transparent=false;double[] bg=new double[3];int countBg=0;
-        for(int yy=0;yy<h;yy+=2)for(int xx=0;xx<w;xx+=2){int ti=(yy*w+xx)*4;if(u(target[ti+3])<32){transparent=true;int si=((y+yy)*sw+x+xx)*4;for(int c=0;c<3;c++)bg[c]+=u(screen[si+c]);countBg++;}}
-        if(transparent&&countBg>0){
-            for(int c=0;c<3;c++)bg[c]/=countBg;target=target.clone();
-            for(int i=0;i<w*h;i++){double alpha=u(target[i*4+3])/255.0;for(int c=0;c<3;c++)target[i*4+c]=(byte)Math.round(alpha*u(target[i*4+c])+(1-alpha)*bg[c]);target[i*4+3]=(byte)255;}
-        }
         double st=0,ss=0,tt=0,ssq=0,cross=0;int n=0;int step=Math.max(1,Math.min(w,h)/48);
-        for(int yy=0;yy<h;yy+=step)for(int xx=0;xx<w;xx+=step){int ti=(yy*w+xx)*4;if(u(target[ti+3])<32)continue;int si=((y+yy)*sw+x+xx)*4;double a=lum(target,ti),b=lum(screen,si);st+=a;ss+=b;tt+=a*a;ssq+=b*b;cross+=a*b;n++;}
+        for(int yy=0;yy<h;yy+=step)for(int xx=0;xx<w;xx+=step){int ti=(yy*w+xx)*4;if(u(target[ti+3])<128)continue;int si=((y+yy)*sw+x+xx)*4;double a=lum(target,ti),b=lum(screen,si);st+=a;ss+=b;tt+=a*a;ssq+=b*b;cross+=a*b;n++;}
         if(n<16)return 0;double vt=tt-st*st/n,vs=ssq-ss*ss/n;if(vt<9*n||vs<9*n)return 0;
         double correlation=(cross-st*ss/n)/Math.sqrt(vt*vs);if(correlation<.65)return 0;
         double brightness=(ss-st)/n,error=0,dot=0,gt=0,gs=0;int gradients=0;
-        for(int yy=0;yy<h;yy+=step)for(int xx=0;xx<w;xx+=step){int ti=(yy*w+xx)*4;if(u(target[ti+3])<32)continue;int si=((y+yy)*sw+x+xx)*4;
+        for(int yy=0;yy<h;yy+=step)for(int xx=0;xx<w;xx+=step){int ti=(yy*w+xx)*4;if(u(target[ti+3])<128)continue;int si=((y+yy)*sw+x+xx)*4;
             for(int c=0;c<3;c++)error+=Math.min(255,Math.abs(u(screen[si+c])-u(target[ti+c])-brightness));
-            if(xx+1<w&&yy+1<h&&u(target[ti+7])>=32&&u(target[ti+w*4+3])>=32){double a=lum(target,ti),b=lum(screen,si),tx=lum(target,ti+4)-a,ty=lum(target,ti+w*4)-a,sx=lum(screen,si+4)-b,sy=lum(screen,si+sw*4)-b;dot+=tx*sx+ty*sy;gt+=tx*tx+ty*ty;gs+=sx*sx+sy*sy;gradients++;}
+            if(xx+1<w&&yy+1<h&&u(target[ti+7])>=128&&u(target[ti+w*4+3])>=128){double a=lum(target,ti),b=lum(screen,si),tx=lum(target,ti+4)-a,ty=lum(target,ti+w*4)-a,sx=lum(screen,si+4)-b,sy=lum(screen,si+sw*4)-b;dot+=tx*sx+ty*sy;gt+=tx*tx+ty*ty;gs+=sx*sx+sy*sy;gradients++;}
         }
         if(gradients<8||gt<1||gs<1)return 0;double edge=Math.max(0,Math.min(1,dot/Math.sqrt(gt*gs)));if(edge<.5)return 0;
         double pixel=1-error/(n*3*255.0);if(pixel<.88)return 0;return Math.min(100,100*(.7*Math.max(0,Math.min(1,correlation))+.2*edge+.1*pixel));
+    }
+    private static double verifyMasked(Frame f,byte[] target,int w,int h,int x,int y,Mat outline){
+        double error=0;int kept=0;byte[] edge=new byte[w*h];outline.get(0,0,edge);
+        Mat patch=f.edges.submat(y,y+h,x,x+w);byte[] actual=new byte[w*h];try{patch.get(0,0,actual);}finally{patch.release();}
+        int boundary=0,found=0;
+        for(int yy=0;yy<h;yy++)for(int xx=0;xx<w;xx++){
+            int i=yy*w+xx,ti=i*4;
+            if(u(target[ti+3])>=128){int si=((y+yy)*f.width+x+xx)*4;for(int c=0;c<3;c++)error+=Math.abs(u(target[ti+c])-u(f.pixels[si+c]));kept++;}
+            if(u(edge[i])>0){boundary++;boolean nearby=false;for(int dy=-1;dy<=1&&!nearby;dy++)for(int dx=-1;dx<=1;dx++){int ex=xx+dx,ey=yy+dy;if(ex>=0&&ey>=0&&ex<w&&ey<h&&u(actual[ey*w+ex])>0){nearby=true;break;}}if(nearby)found++;}
+        }
+        if(kept<16||boundary<4)return 0;
+        double color=1-error/(kept*3*255.0),shape=found/(double)boundary;
+        if(color<.88||shape<.8)return 0;
+        return 100*(.65*color+.35*shape);
     }
     private static Hit exact(Frame f,Mat template,int wx,int wy,int ww,int wh){
         // Preserve the actual imported size when the working-size rounding maps back within a pixel.
@@ -129,7 +144,7 @@ public final class VisionMatcher {
             for(int y=oy-range;y<=oy+range;y++)for(int x=ox-range;x<=ox+range;x++){
                 if(x<0||y<0||x+w>f.originalW||y+h>f.originalH||!f.originalAllowed(x,y,w,h))continue;
                 int fx=(int)Math.round(x*f.factor),fy=(int)Math.round(y*f.factor);if(!f.allowed(fx,fy,ww,wh)||f.accuracy(fx,fy,ww,wh)!=100)continue;
-                boolean same=true;for(int yy=0;yy<h&&same;yy++)for(int xx=0;xx<w;xx++){int a=(yy*w+xx)*4,b=((y+yy)*f.originalW+x+xx)*4;if(u(t[a+3])<32)continue;if(t[a]!=s[b]||t[a+1]!=s[b+1]||t[a+2]!=s[b+2]){same=false;break;}}
+                boolean same=true;for(int yy=0;yy<h&&same;yy++)for(int xx=0;xx<w;xx++){int a=(yy*w+xx)*4,b=((y+yy)*f.originalW+x+xx)*4;if(u(t[a+3])<128)continue;if(t[a]!=s[b]||t[a+1]!=s[b+1]||t[a+2]!=s[b+2]){same=false;break;}}
                 if(same)return new Hit(x,y,w,h,100,100);
             }return null;
         }finally{resized.release();}

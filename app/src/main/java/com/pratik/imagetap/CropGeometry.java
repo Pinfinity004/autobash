@@ -8,7 +8,7 @@ final class CropGeometry {
     void resize(int w,int h){viewWidth=w;viewHeight=h;reset();}
     void reset(){if(viewWidth<=0||viewHeight<=0)return;minScale=Math.min(viewWidth/imageWidth,viewHeight/imageHeight);scale=minScale;tx=(viewWidth-imageWidth*scale)/2;ty=(viewHeight-imageHeight*scale)/2;}
     void zoom(float multiplier,float focusX,float focusY){
-        float next=Math.max(minScale,Math.min(minScale*12,scale*multiplier));
+        float next=Math.max(minScale,Math.min(minScale*48,scale*multiplier));
         float ratio=next/scale;tx=focusX-(focusX-tx)*ratio;ty=focusY-(focusY-ty)*ratio;scale=next;bound();
     }
     void pan(float dx,float dy){tx+=dx;ty+=dy;bound();}

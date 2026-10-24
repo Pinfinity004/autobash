@@ -12,7 +12,7 @@ final class TargetStore {
         out.sort(Comparator.comparing(File::getName)); return out;
     }
     static void save(Context c, Bitmap b) throws IOException {
-        if(files(c).size()>=100) throw new IOException("Maximum 100 targets. Delete one first.");
+        if(files(c).size()>=500) throw new IOException("Maximum 500 targets. Delete one first.");
         File f=new File(folder(c),"Target_"+System.currentTimeMillis()+"_"+UUID.randomUUID()+".png");
         try(FileOutputStream o=new FileOutputStream(f)) { if(!b.compress(Bitmap.CompressFormat.PNG,100,o)) throw new IOException("Could not save image"); }
     }

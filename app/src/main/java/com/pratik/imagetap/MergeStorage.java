@@ -17,7 +17,7 @@ final class MergeStorage {
     static void undoMerge(File targets,File backupRoot)throws IOException{
         List<File> batches=backups(backupRoot);if(batches.isEmpty())throw new IOException("There is no merge to undo.");
         File[] items=batches.get(0).listFiles((d,n)->n.endsWith(".png"));if(items==null)throw new IOException("Backup unavailable.");
-        if(pngFiles(targets).size()+items.length>100)throw new IOException("Make space for "+items.length+" images before restoring this merge.");
+        if(pngFiles(targets).size()+items.length>500)throw new IOException("Make space for "+items.length+" images before restoring this merge.");
         for(File f:items)if(new File(targets,f.getName()).exists())throw new IOException("An image with this name already exists; backup kept.");
         List<File> moved=new ArrayList<>();try{for(File f:items){if(!f.renameTo(new File(targets,f.getName())))throw new IOException("Could not restore images.");moved.add(f);}}
         catch(IOException e){for(File f:moved)if(!new File(targets,f.getName()).renameTo(f))throw new IOException("Restore incomplete; original files and backup are retained.",e);throw e;}

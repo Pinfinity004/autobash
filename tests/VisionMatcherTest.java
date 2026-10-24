@@ -26,6 +26,19 @@ public class VisionMatcherTest {
         Mat big=new Mat(960,720,CvType.CV_8UC4,new Scalar(20,24,29,255));insert(big,t,301,477);try(VisionMatcher.Frame f=new VisionMatcher.Frame(big,480,100,none)){h=VisionMatcher.find(f,t,null,System.nanoTime()+4000000000L);require(h!=null&&h.x==301&&h.y==477,"Coarse location refines exact full-resolution coordinates");}
         Mat trackingScreen=screen();insert(trackingScreen,t,71,143);VisionMatcher.Hit prior=find(trackingScreen,t,94,none);trackingScreen=screen();insert(trackingScreen,t,78,150);try(VisionMatcher.Frame f=new VisionMatcher.Frame(trackingScreen,720,94,none)){h=VisionMatcher.find(f,t,prior,System.nanoTime()+4000000000L);require(h!=null&&Math.abs(h.x-78)<=1,"Tracking finds a nearby moving target");}
         trackingScreen=screen();insert(trackingScreen,t,170,300);try(VisionMatcher.Frame f=new VisionMatcher.Frame(trackingScreen,720,94,none)){h=VisionMatcher.find(f,t,prior,System.nanoTime()+4000000000L);require(h!=null&&Math.abs(h.x-170)<=1,"Tracking falls back to the full screen after a large move");}
-        t.release();bright.release();scaled.release();wrong.release();alpha.release();composite.release();System.out.println("PASS native vision: exact, brightness, scale, background and text distractors, excluded overlap, regional thresholds, alpha icons, full-resolution refinement");
+        // Every frame is searched, even when every pixel is unchanged.
+        for(int i=0;i<4;i++){s=screen();insert(s,t,71,143);h=find(s,t,96,none);require(h!=null&&h.x==71,"Still frames must continue to match");}
+        Mat cross=new Mat(24,24,CvType.CV_8UC4,new Scalar(0,0,0,0));Imgproc.line(cross,new Point(4,4),new Point(19,19),new Scalar(245,245,245,255),3);Imgproc.line(cross,new Point(19,4),new Point(4,19),new Scalar(245,245,245,255),3);
+        byte[] xp=new byte[24*24*4];cross.get(0,0,xp);
+        for(int scene=0;scene<3;scene++){
+            s=screen();byte[] pixels=new byte[240*360*4];s.get(0,0,pixels);Random rng=new Random(42+scene);
+            for(int i=0;i<pixels.length;i+=4){int v=scene==0?40:rng.nextInt(180);pixels[i]=(byte)v;pixels[i+1]=(byte)(v/2);pixels[i+2]=(byte)(v/3);pixels[i+3]=(byte)255;}
+            for(int y=0;y<24;y++)for(int x=0;x<24;x++){int a4=(y*24+x)*4,b4=((y+180)*240+x+100)*4;if((xp[a4+3]&255)>=128)for(int c=0;c<4;c++)pixels[b4+c]=xp[a4+c];}
+            s.put(0,0,pixels);Mat exactScene=s.clone();h=find(s,cross,90,none);System.out.println("Scene "+scene+": "+(h==null?"none":h.x+","+h.y+" "+h.width+"x"+h.height+" score "+h.score));require(h!=null&&Math.abs(h.x-100)<=1&&Math.abs(h.y-180)<=1,"Masked cross must ignore changing scenery, scene "+scene);VisionMatcher.Hit exactHit=find(exactScene,cross,100,none);require(exactHit!=null&&exactHit.x==100&&exactHit.y==180,"100% compares retained pixels only");
+        }
+        s=new Mat(360,240,CvType.CV_8UC4,new Scalar(245,245,245,255));require(find(s,cross,90,none)==null,"Flat white is not a white cross");
+        s=screen();Imgproc.line(s,new Point(112,184),new Point(112,199),new Scalar(245,245,245,255),3);Imgproc.line(s,new Point(104,192),new Point(119,192),new Scalar(245,245,245,255),3);require(find(s,cross,90,none)==null,"A plus is not a cross");
+        Mat tiny=new Mat(8,8,CvType.CV_8UC4,new Scalar(10,20,30,255));Imgproc.line(tiny,new Point(1,1),new Point(6,6),new Scalar(250,230,210,255),1);Imgproc.line(tiny,new Point(6,1),new Point(1,6),new Scalar(250,230,210,255),1);s=screen();insert(s,tiny,91,113);h=find(s,tiny,100,none);require(h!=null&&h.x==91&&h.y==113,"8x8 distinctive target at native resolution");tiny.release();cross.release();
+        t.release();bright.release();scaled.release();wrong.release();alpha.release();composite.release();System.out.println("PASS native vision: exact, brightness, scale, background and text distractors, excluded overlap, regional thresholds, alpha icons, full-resolution refinement, still screens, masked changing backgrounds, 8x8 target, masked exact mode");
     }
 }
