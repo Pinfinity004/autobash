@@ -28,7 +28,7 @@ public class TapService extends AccessibilityService {
     private long cacheBytes;
 
     private boolean smart,teachRequested;
-    private View marker;private Rect markerBox;private String markerLabel="";
+    private FocusOverlay marker;
     private SmartEngine smartEngine;
     private final SmartPolicy.Gate smartGate=new SmartPolicy.Gate();
     private SmartPolicy.Candidate awaitingOutcome;
@@ -71,7 +71,7 @@ public class TapService extends AccessibilityService {
     public boolean startSession(){
         if(!visionReady){Toast.makeText(this,"Native recognition could not load. Install the correct ImageTap build for your device.",Toast.LENGTH_LONG).show();return false;}
         endLoop();settings();loadTargets();smartGate.reset();awaitingOutcome=null;riskPackage="";taps=0;failures=0;batchSize=4;lastTap=-1;gesturePending=false;
-        try{showPanel();}catch(RuntimeException e){Toast.makeText(this,"Could not show Stop control. Session not started.",Toast.LENGTH_LONG).show();return false;}
+        try{showPanel();}catch(RuntimeException e){endLoop();Toast.makeText(this,"Could not show Stop control. Session not started.",Toast.LENGTH_LONG).show();return false;}
         prefs.edit().putBoolean("sessionActive",true).commit();running=true;next(generation,500);return true;
     }
     public void refreshTargets(){
@@ -91,16 +91,16 @@ public class TapService extends AccessibilityService {
         if(panel!=null){try{wm.removeView(panel);}catch(RuntimeException ignored){}panel=null;status=null;}
     }
     private void showPanel(){
-        panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(12,8,12,8);panel.setBackgroundColor(0xee17362f);
-        Button teach=new Button(this);teach.setText("TEACH");panel.addView(teach);teach.setOnClickListener(v->{teachRequested=true;setStatus("Capturing a teaching screen…");});
-        status=new TextView(this);status.setTextSize(12);status.setTextColor(Color.WHITE);status.setText(actual?"ImageTap • running":"ImageTap • test mode");panel.addView(status);
-        Button stop=new Button(this);stop.setText("STOP");panel.addView(stop,new LinearLayout.LayoutParams(-1,Math.round(38*getResources().getDisplayMetrics().density)));stop.setMinHeight(0);stop.setMinimumHeight(0);stop.setOnClickListener(v->stopSession("Stopped"));
-        WindowManager.LayoutParams p=new WindowManager.LayoutParams(Math.round(145*getResources().getDisplayMetrics().density),-2,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT);
-        marker=new View(this){private final Paint paint=new Paint(3);@Override protected void onDraw(Canvas c){if(markerBox==null)return;paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(4);paint.setColor(Color.YELLOW);c.drawRect(markerBox,paint);paint.setStyle(Paint.Style.FILL);paint.setTextSize(28);c.drawText(markerLabel,Math.max(4,markerBox.left),Math.max(32,markerBox.top-8),paint);}};
-        WindowManager.LayoutParams mp=new WindowManager.LayoutParams(-1,-1,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);mp.gravity=Gravity.TOP|Gravity.LEFT;wm.addView(marker,mp);
-        p.gravity=Gravity.TOP|Gravity.END;p.x=12;p.y=110;wm.addView(panel,p);
-        status.setOnTouchListener(new View.OnTouchListener(){float x,y;int ox,oy;public boolean onTouch(View v,MotionEvent e){if(e.getAction()==MotionEvent.ACTION_DOWN){x=e.getRawX();y=e.getRawY();ox=p.x;oy=p.y;return true;}if(e.getAction()==MotionEvent.ACTION_MOVE){android.util.DisplayMetrics m=getResources().getDisplayMetrics();p.x=Math.max(0,Math.min(m.widthPixels-panel.getWidth(),ox-(int)(e.getRawX()-x)));p.y=Math.max(0,Math.min(m.heightPixels-panel.getHeight()-80,oy+(int)(e.getRawY()-y)));wm.updateViewLayout(panel,p);return true;}return true;}});
+        panel=Ui.column(this);panel.setPadding(Ui.dp(this,10),Ui.dp(this,10),Ui.dp(this,10),Ui.dp(this,10));panel.setBackground(Ui.shape(this,0xf5111e18,Ui.LINE,24));panel.setElevation(Ui.dp(this,8));
+        LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);panel.addView(top);Ui.Glyph emblem=new Ui.Glyph(this,"run",Ui.GREEN);emblem.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);emblem.setContentDescription("Collapse ImageTap controls. Drag to move.");emblem.setFocusable(true);top.addView(emblem,new LinearLayout.LayoutParams(Ui.dp(this,36),Ui.dp(this,36)));TextView brand=Ui.label(this,"ImageTap",14,Ui.TEXT);brand.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,-2,1);bp.leftMargin=Ui.dp(this,8);top.addView(brand,bp);
+        status=Ui.label(this,actual?"Ready to recognize":"Preview · taps off",11,Ui.MUTED);status.setPadding(Ui.dp(this,4),Ui.dp(this,8),Ui.dp(this,4),Ui.dp(this,10));panel.addView(status,new LinearLayout.LayoutParams(-1,-2));LinearLayout actions=new LinearLayout(this);panel.addView(actions);Button teach=Ui.button(this,"Teach",false),stop=Ui.button(this,"Stop",false);stop.setTextColor(Ui.RED);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,Ui.dp(this,48),1);ap.rightMargin=Ui.dp(this,6);actions.addView(teach,ap);actions.addView(stop,new LinearLayout.LayoutParams(0,Ui.dp(this,48),1));teach.setOnClickListener(v->{teachRequested=true;setStatus("Capturing teaching screen…");});stop.setOnClickListener(v->stopSession("Stopped"));
+        WindowManager.LayoutParams p=new WindowManager.LayoutParams(Ui.dp(this,192),-2,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT);p.gravity=Gravity.TOP|Gravity.END;p.x=Ui.dp(this,12);p.y=Ui.dp(this,110);
+        marker=new FocusOverlay(this);android.util.DisplayMetrics metrics=new android.util.DisplayMetrics();wm.getDefaultDisplay().getRealMetrics(metrics);WindowManager.LayoutParams mp=new WindowManager.LayoutParams(metrics.widthPixels,metrics.heightPixels,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN|WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,PixelFormat.TRANSLUCENT);mp.gravity=Gravity.TOP|Gravity.START;mp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;wm.addView(marker,mp);wm.addView(panel,p);
+        final boolean[] collapsed={false};emblem.setOnClickListener(v->{collapsed[0]=!collapsed[0];brand.setVisibility(collapsed[0]?View.GONE:View.VISIBLE);status.setVisibility(collapsed[0]?View.GONE:View.VISIBLE);actions.setVisibility(collapsed[0]?View.GONE:View.VISIBLE);p.width=Ui.dp(this,collapsed[0]?56:192);p.x=Math.min(p.x,Math.max(0,getResources().getDisplayMetrics().widthPixels-p.width));p.y=Math.min(p.y,Math.max(0,getResources().getDisplayMetrics().heightPixels-Ui.dp(this,collapsed[0]?56:240)));wm.updateViewLayout(panel,p);emblem.setContentDescription(collapsed[0]?"Expand ImageTap controls. Drag to move.":"Collapse ImageTap controls. Drag to move.");});
+        View.OnTouchListener drag=new View.OnTouchListener(){float x,y;int ox,oy;boolean moved;public boolean onTouch(View v,MotionEvent e){if(e.getAction()==MotionEvent.ACTION_DOWN){x=e.getRawX();y=e.getRawY();ox=p.x;oy=p.y;moved=false;return true;}if(e.getAction()==MotionEvent.ACTION_MOVE){if(Math.abs(e.getRawX()-x)+Math.abs(e.getRawY()-y)>Ui.dp(TapService.this,5))moved=true;if(moved){android.util.DisplayMetrics m=getResources().getDisplayMetrics();p.x=Math.max(0,Math.min(m.widthPixels-panel.getWidth(),ox-(int)(e.getRawX()-x)));p.y=Math.max(0,Math.min(m.heightPixels-panel.getHeight(),oy+(int)(e.getRawY()-y)));wm.updateViewLayout(panel,p);}return true;}if(e.getAction()==MotionEvent.ACTION_UP){if(!moved)v.performClick();return true;}return true;}};emblem.setOnTouchListener(drag);status.setOnTouchListener(drag);
     }
+    private void focus(Rect rect,String title){if(marker!=null){marker.preferences(prefs.getBoolean("focusGuides",true),prefs.getBoolean("reduceMotion",false));marker.candidate(rect,title);marker.setVisibility(View.VISIBLE);}}
+    private void touchPulse(int x,int y){if(marker!=null&&prefs.getBoolean("touchPulse",true)){marker.preferences(prefs.getBoolean("focusGuides",true),prefs.getBoolean("reduceMotion",false));marker.pulse(x,y);marker.setVisibility(View.VISIBLE);}}
     private void next(int token){next(token,0);}
     private void next(int token,long minimumWait){
         if(!current(token))return;
@@ -132,6 +132,7 @@ public class TapService extends AccessibilityService {
                     if(hw!=null){bitmap=hw.copy(Bitmap.Config.ARGB_8888,false);hw.recycle();}
                 }catch(RuntimeException ignored){}finally{buffer.close();}
                 if(bitmap==null){retry(token,captureAttempt,"Capture unavailable");return;}
+                if(marker!=null){WindowManager.LayoutParams ml=(WindowManager.LayoutParams)marker.getLayoutParams();if(ml.width!=bitmap.getWidth()||ml.height!=bitmap.getHeight()){ml.width=bitmap.getWidth();ml.height=bitmap.getHeight();wm.updateViewLayout(marker,ml);}marker.preferences(prefs.getBoolean("focusGuides",true),prefs.getBoolean("reduceMotion",false));marker.scanning(smartAreas(bitmap.getWidth(),bitmap.getHeight()));marker.setVisibility(View.VISIBLE);}
                 if(watchdog!=null)main.removeCallbacks(watchdog);watchdog=null;failures=0;
                 try{
                     if(teachRequested){teachRequested=false;Bitmap teaching=bitmap;work=worker.submit(()->{try{SmartStore.writeBitmap(SmartStore.frame(TapService.this),teaching);main.post(()->{if(current(token)){startActivity(new Intent(TapService.this,TeachActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));next(token,1000);}});}catch(Exception e){main.post(()->{if(current(token)){setStatus("Teaching capture failed • retry");next(token);}});}finally{teaching.recycle();}});}
@@ -196,8 +197,9 @@ public class TapService extends AccessibilityService {
             if(hits[i]==null){if(++missing[i]>=2)latched[i]=false;}
             else{missing[i]=0;if((repeat||!latched[i])&&(best==null||(i==confirmId)||(!(chosen==confirmId)&&hits[i].score>best.score))){chosen=i;best=hits[i];}}
         }
-        if(best==null){confirmCount=0;confirmId=-1;setStatus((actual?"Scanning • "+taps+" taps":"Test mode")+"\n"+diagnostic);next(token);return;}
+        if(best==null){focus(null,"");confirmCount=0;confirmId=-1;setStatus((actual?"Scanning • "+taps+" taps":"Test mode")+"\n"+diagnostic);next(token);return;}
         int x=Math.round(best.x+best.width/2f),y=Math.round(best.y+best.height/2f);
+        focus(new Rect(best.x,best.y,best.x+best.width,best.y+best.height),actual?"Target · "+Math.round(best.score)+"%":"Preview · "+Math.round(best.score)+"%");
         if(chosen==confirmId&&Math.abs(x-confirmX)<18&&Math.abs(y-confirmY)<18)confirmCount++;else confirmCount=1;
         confirmId=chosen;confirmX=x;confirmY=y;
         setStatus("Target "+(chosen+1)+" • "+x+", "+y+" • "+String.format(java.util.Locale.US,"%.1f",best.score)+"/"+best.accuracy+"%"+(actual?" • "+delayMs+"ms":" • test"));
@@ -205,7 +207,7 @@ public class TapService extends AccessibilityService {
         if(actual&&(!requireConfirmation||confirmCount>=2)&&TapTiming.canTap(SystemClock.elapsedRealtime(),lastTap,delayMs,gesturePending)&&!overlay.contains(x,y)){
             Path path=new Path();path.moveTo(x,y);int id=chosen;gesturePending=true;gestureStarted=SystemClock.elapsedRealtime();
             boolean accepted=dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(path,0,25)).build(),new GestureResultCallback(){
-                @Override public void onCompleted(GestureDescription g){if(current(token)){gesturePending=false;latched[id]=true;taps++;}}
+                @Override public void onCompleted(GestureDescription g){if(current(token)){gesturePending=false;latched[id]=true;taps++;touchPulse(x,y);}}
                 @Override public void onCancelled(GestureDescription g){if(current(token)){gesturePending=false;setStatus("Tap cancelled • retrying");}}
             },main);
             if(accepted){lastTap=SystemClock.elapsedRealtime();confirmCount=0;}else{gesturePending=false;setStatus("Tap unavailable • retrying");}
@@ -276,7 +278,7 @@ public class TapService extends AccessibilityService {
             riskPackage="";
         }
         SmartPolicy.Candidate chosen=result.chosen;
-        markerBox=chosen==null?null:new Rect(chosen.x,chosen.y,chosen.x+chosen.w,chosen.y+chosen.h);markerLabel=chosen==null?"":"Evidence "+chosen.score;if(marker!=null){marker.setVisibility(View.VISIBLE);marker.invalidate();}
+        focus(chosen==null?null:new Rect(chosen.x,chosen.y,chosen.x+chosen.w,chosen.y+chosen.h),chosen==null?"":(actual?"Candidate · ":"Preview · ")+chosen.score);
         boolean stable=smartGate.observe(chosen,now,delayMs);
         if(chosen==null){setStatus("Smart • watching\n"+result.explanation);decision("No tap",result.explanation);next(token,100);return;}
         String detail=chosen.source+" • "+chosen.text+" • "+chosen.cx()+","+chosen.cy()+" • score "+chosen.score+"/"+chosen.required;
@@ -291,7 +293,7 @@ public class TapService extends AccessibilityService {
         prefs.edit().putInt("attemptX",chosen.x).putInt("attemptY",chosen.y).putInt("attemptW",chosen.w).putInt("attemptH",chosen.h).putLong("attemptAt",System.currentTimeMillis()).apply();
         Path path=new Path();path.moveTo(chosen.cx(),chosen.cy());gesturePending=true;gestureStarted=now;
         boolean accepted=dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(path,0,25)).build(),new GestureResultCallback(){
-            @Override public void onCompleted(GestureDescription g){if(current(token)){gesturePending=false;taps++;awaitingOutcome=chosen;beforePackage=ui.packageName;beforeSignature=result.signature;outcomeAt=SystemClock.elapsedRealtime();decision("Tap sent",detail);}}
+            @Override public void onCompleted(GestureDescription g){if(current(token)){gesturePending=false;taps++;touchPulse(chosen.cx(),chosen.cy());awaitingOutcome=chosen;beforePackage=ui.packageName;beforeSignature=result.signature;outcomeAt=SystemClock.elapsedRealtime();decision("Tap sent",detail);}}
             @Override public void onCancelled(GestureDescription g){if(current(token)){gesturePending=false;decision("Tap cancelled",detail);}}
         },main);
         if(accepted){lastTap=now;smartGate.tapped(chosen,now);}else{gesturePending=false;decision("Tap unavailable",detail);}

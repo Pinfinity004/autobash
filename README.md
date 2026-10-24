@@ -1,12 +1,22 @@
-# ImageTap 7 (0.7.0)
+# ImageTap_UI_Proto_1
 
-Personal Android 11+ application for image matching and cautious dismissal-control recognition. ARM64 phones and x86_64 devices. Everything runs locally. The bundled Latin OCR model works without a model download; the merged manifest removes Internet permission.
+UI prototype 1 · version code 8 · version name 0.7.1-ui-proto-1. Android 11+, ARM64 / x86_64.
+
+## Interface
+
+Charcoal surfaces, emerald accents, readable typography, rounded cards and four navigation tabs: Run, Images, Studio and Settings. Crop, teaching, region and duplicate dialogs share the dark theme. A new adaptive launcher icon matches the floating control. Short entrance animations and an animated focus illustration respect Android animation settings and the app’s Reduce motion switch.
+
+The floating control collapses to a draggable focus icon. Tap the icon to expand; drag it or the status text to reposition. Teach and Stop remain in the expanded panel.
+
+Subtle green corner guides indicate the scanned screen / configured regions; excluded zones are clipped from the guides. A brighter green outline and center point mark the selected candidate. A fading green pulse appears only after Android reports that a dispatched gesture completed. This is touch feedback, not proof that the target app accepted the action. Effects are temporarily hidden before each screenshot so recognition does not see its own drawing. They are available in both Smart and Image modes. Settings includes switches for focus guides, touch pulses and reduced motion.
 
 ## Installation
 
-This release installs as **ImageTap 7**, package `com.pratik.imagetap.v7`, beside version 6. The old signing key was not in the saved source and could not be restored. Android therefore cannot accept this build as an in-place update to the old package. Keep version 6 installed to preserve its saved targets. Disable its accessibility service before running version 7 to avoid two tappers operating together. Version 7 cannot read version 6's private app data; re-import your original screenshots.
+Install ImageTap_UI_Proto_1.apk over ImageTap 7. It uses the same package (com.pratik.imagetap.v7) and signing certificate with a higher version code, so version 7 targets, teaching examples and settings are retained. The launcher name becomes ImageTap UI Proto 1. Do not uninstall version 7 first.
 
-The source includes `signing/development.jks` so subsequent personal builds can update this version without losing settings. This is a development key (alias `imagetap-v7`, password `android`), not a production publishing credential. Keep the source archive private if you want to retain sole control of signing personal updates. Production distribution needs your own protected signing setup.
+Version 6 uses a different package/signing key; its private data cannot transfer automatically. Keep it installed if you need its saved data, but disable its accessibility service while using this build.
+
+The source includes the existing personal development signing key so future builds can update this installation. Keep it private; production distribution needs your own protected signing setup.
 
 ## Start here
 

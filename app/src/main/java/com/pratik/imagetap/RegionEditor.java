@@ -23,13 +23,13 @@ final class RegionEditor extends LinearLayout {
         ToggleButton move=new ToggleButton(context);move.setTextOff("Select");move.setTextOn("Move");move.setChecked(false);tools.addView(move,new LinearLayout.LayoutParams(0,-2,1));move.setOnCheckedChangeListener((b,on)->preview.setPanMode(on));
         LinearLayout actions=new LinearLayout(context);addView(actions);button("Set selected area",actions,()->areaOptions(-1));button("Clear areas",actions,()->{areas.clear();refresh();});
         count=label("",14);ScrollView scroll=new ScrollView(context);rows=new LinearLayout(context);rows.setOrientation(VERTICAL);scroll.addView(rows);addView(scroll,new LinearLayout.LayoutParams(-1,dp(140)));
-        label("Red = do not scan. Blue = custom accuracy. Exclusions win overlaps; any target touching an excluded area is ignored. Unmarked space uses main accuracy.",12);
-        LinearLayout done=new LinearLayout(context);addView(done);button("Save regions",done,()->result.finish(new ArrayList<>(areas)));button("Cancel",done,this::cancel);refresh();
+        label("Red = do not scan. Green = custom accuracy. Exclusions win overlaps; any target touching an excluded area is ignored. Unmarked space uses main accuracy.",12);
+        LinearLayout done=new LinearLayout(context);addView(done);button("Save regions",done,()->result.finish(new ArrayList<>(areas)));button("Cancel",done,this::cancel);refresh();setBackgroundColor(Ui.BG);Ui.polish(this);
     }
     void cancel(){result.finish(null);}
     private void refresh(){
         count.setText("Areas: "+areas.size()+" / 20 · tap a row to edit");preview.setRegions(areas);rows.removeAllViews();
-        for(int i=0;i<areas.size();i++){final int index=i;RegionRules.Region area=areas.get(i);Button b=new Button(getContext());b.setText("Area "+(i+1)+" · "+(area.excluded?"DO NOT SCAN":area.accuracy+"%")+" · Edit");rows.addView(b,new LinearLayout.LayoutParams(-1,-2));b.setOnClickListener(v->areaOptions(index));}
+        for(int i=0;i<areas.size();i++){final int index=i;RegionRules.Region area=areas.get(i);Button b=new Button(getContext());b.setText("Area "+(i+1)+" · "+(area.excluded?"DO NOT SCAN":area.accuracy+"%")+" · Edit");rows.addView(b,new LinearLayout.LayoutParams(-1,-2));b.setOnClickListener(v->areaOptions(index));Ui.polish(b);}
     }
     private void areaOptions(int index){
         if(dialogOpen)return;
@@ -48,6 +48,6 @@ final class RegionEditor extends LinearLayout {
             RegionRules.Region updated=new RegionRules.Region(region.left,region.top,region.right,region.bottom,75+slider.getProgress(),exclude.isChecked());if(index<0)areas.add(updated);else areas.set(index,updated);preview.selection.setEmpty();refresh();
         }).setNegativeButton("Cancel",null);
         if(index>=0)dialog.setNeutralButton("Delete",(d,w)->{areas.remove(index);refresh();});
-        dialogOpen=true;AlertDialog shown=dialog.create();shown.setOnDismissListener(d->dialogOpen=false);shown.show();
+        dialogOpen=true;AlertDialog shown=dialog.create();shown.setOnDismissListener(d->dialogOpen=false);Ui.polish(form);shown.show();
     }
 }

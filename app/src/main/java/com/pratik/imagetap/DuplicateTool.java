@@ -17,7 +17,7 @@ final class DuplicateTool {
         LinearLayout form=new LinearLayout(activity);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(24,16,24,16);
         TextView help=new TextView(activity);help.setText("Checks every saved image. Review each group and choose what to keep. Merged copies are backed up and can be restored.");form.addView(help);
         RadioGroup threshold=new RadioGroup(activity);RadioButton similar=new RadioButton(activity);similar.setId(android.view.View.generateViewId());similar.setText("99%+ similar color and structure");threshold.addView(similar);RadioButton exact=new RadioButton(activity);exact.setId(android.view.View.generateViewId());exact.setText("100% identical original pixels");threshold.addView(exact);threshold.check(similar.getId());form.addView(threshold);
-        dialog=new AlertDialog.Builder(activity).setTitle("Find similar entries").setView(form).setPositiveButton("Scan all entries",(d,w)->scan(exact.isChecked()?100:99)).setNegativeButton("Cancel",null).show();
+        Ui.polish(form);dialog=new AlertDialog.Builder(activity).setTitle("Find similar entries").setView(form).setPositiveButton("Scan all entries",(d,w)->scan(exact.isChecked()?100:99)).setNegativeButton("Cancel",null).show();
     }
     private static DuplicateSimilarity.Signature signature(File f)throws Exception{
         Bitmap b=TargetStore.load(f);if(b==null)throw new IllegalArgumentException("Could not read "+f.getName());
@@ -50,7 +50,7 @@ final class DuplicateTool {
         for(int i:group){RadioButton choice=new RadioButton(activity);choice.setId(android.view.View.generateViewId());ids.put(choice.getId(),i);DuplicateSimilarity.Signature sig=signatures.get(i);choice.setText("Entry "+(i+1)+" · "+sig.width+" × "+sig.height+(i==preferred?" · largest":""));
             Bitmap thumbnail=TargetStore.thumbnail(files.get(i));if(thumbnail!=null){android.graphics.drawable.BitmapDrawable drawable=new android.graphics.drawable.BitmapDrawable(activity.getResources(),thumbnail);int size=Math.round(90*activity.getResources().getDisplayMetrics().density);drawable.setBounds(0,0,size,size);choice.setCompoundDrawables(drawable,null,null,null);choice.setCompoundDrawablePadding(16);}choices.addView(choice);if(i==preferred)choices.check(choice.getId());}
         ScrollView scroll=new ScrollView(activity);scroll.addView(panel);
-        dialog=new AlertDialog.Builder(activity).setTitle("Merge similar entries?").setView(scroll).setPositiveButton("Merge group",(d,w)->{
+        Ui.polish(panel);dialog=new AlertDialog.Builder(activity).setTitle("Merge similar entries?").setView(scroll).setPositiveButton("Merge group",(d,w)->{
             try{File keep=files.get(ids.get(choices.getCheckedRadioButtonId()));List<File> toMerge=new ArrayList<>();for(int i:group)toMerge.add(files.get(i));TargetStore.merge(activity,toMerge,keep);if(TapService.instance!=null)TapService.instance.refreshTargets();changed.run();}
             catch(Exception e){toast("Merge failed: "+e.getMessage());}
             review(files,signatures,groups,position+1);

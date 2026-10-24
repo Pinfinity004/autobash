@@ -15,7 +15,7 @@ final class CropView extends View {
     List<RegionRules.Region> regions=Collections.emptyList();
     void setRegions(List<RegionRules.Region> value){regions=new ArrayList<>(value);invalidate();}
     CropView(Context c,Bitmap b){
-        super(c);bitmap=b;geometry=new CropGeometry(b.getWidth(),b.getHeight());setBackgroundColor(0xff17212c);
+        super(c);bitmap=b;geometry=new CropGeometry(b.getWidth(),b.getHeight());setBackgroundColor(Ui.BG);
         pinch=new ScaleGestureDetector(c,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
             @Override public boolean onScale(ScaleGestureDetector d){geometry.zoom(d.getScaleFactor(),d.getFocusX(),d.getFocusY());invalidate();return true;}
         });
@@ -32,13 +32,13 @@ final class CropView extends View {
         int number=0;
         for(RegionRules.Region region:regions){
             number++;RectF r=new RectF(geometry.screenX(region.left*bitmap.getWidth()),geometry.screenY(region.top*bitmap.getHeight()),geometry.screenX(region.right*bitmap.getWidth()),geometry.screenY(region.bottom*bitmap.getHeight()));
-            paint.setColor(region.excluded?0x55ff3333:0x33487dff);c.drawRect(r,paint);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2*getResources().getDisplayMetrics().density);paint.setColor(region.excluded?0xffff6666:0xff82b7ff);c.drawRect(r,paint);paint.setStyle(Paint.Style.FILL);
+            paint.setColor(region.excluded?0x55ff3333:0x2283efb3);c.drawRect(r,paint);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2*getResources().getDisplayMetrics().density);paint.setColor(region.excluded?0xffff6666:Ui.GREEN);c.drawRect(r,paint);paint.setStyle(Paint.Style.FILL);
             float size=14*getResources().getDisplayMetrics().scaledDensity;paint.setTextSize(size);String label="Area "+number+" · "+(region.excluded?"DO NOT SCAN":region.accuracy+"%");
-            float x=Math.max(4,r.left+5),y=Math.max(size+4,r.top+size+4);paint.setColor(0xdd122c45);c.drawRect(x-3,y-size,x+paint.measureText(label)+5,y+5,paint);paint.setColor(Color.WHITE);c.drawText(label,x,y,paint);
+            float x=Math.max(4,r.left+5),y=Math.max(size+4,r.top+size+4);paint.setColor(0xee14281e);c.drawRect(x-3,y-size,x+paint.measureText(label)+5,y+5,paint);paint.setColor(Color.WHITE);c.drawText(label,x,y,paint);
         }
         if(!selection.isEmpty()){
             RectF r=new RectF(geometry.screenX(selection.left),geometry.screenY(selection.top),geometry.screenX(selection.right),geometry.screenY(selection.bottom));
-            paint.setColor(0x3340ffbd);c.drawRect(r,paint);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3*getResources().getDisplayMetrics().density);paint.setColor(0xff00e6bb);c.drawRect(r,paint);paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0x3340ffbd);c.drawRect(r,paint);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3*getResources().getDisplayMetrics().density);paint.setColor(Ui.GREEN);c.drawRect(r,paint);paint.setStyle(Paint.Style.FILL);
         }
     }
     @Override public boolean onTouchEvent(MotionEvent e){
