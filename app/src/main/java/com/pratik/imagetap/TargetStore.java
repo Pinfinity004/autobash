@@ -5,7 +5,7 @@ import android.graphics.BitmapFactory;
 import java.io.*;
 import java.util.*;
 final class TargetStore {
-    static File folder(Context c) { File f=new File(c.getFilesDir(),"targets"); f.mkdirs(); return f; }
+    static File folder(Context c) { return PresetStore.folder(c,PresetStore.active(c)); }
     static List<File> files(Context c) {
         File[] a=folder(c).listFiles((d,n)->n.endsWith(".png"));
         List<File> out=new ArrayList<>(); if(a!=null) Collections.addAll(out,a);
@@ -25,7 +25,7 @@ final class TargetStore {
         o.inJustDecodeBounds=false;return BitmapFactory.decodeFile(f.getAbsolutePath(),o);
     }
     static Bitmap load(File f) { return BitmapFactory.decodeFile(f.getAbsolutePath()); }
-    static File backupRoot(Context c){File f=new File(c.getFilesDir(),"merge-backups");f.mkdirs();return f;}
+    static File backupRoot(Context c){File f=new File(c.getFilesDir(),PresetStore.active(c)==0&&folder(c).getName().equals("targets")?"merge-backups":"merge-backups-"+folder(c).getName());f.mkdirs();return f;}
     static List<File> backups(Context c){return MergeStorage.backups(backupRoot(c));}
     static void merge(Context c,List<File> group,File keep)throws IOException{MergeStorage.merge(backupRoot(c),group,keep);}
     static void undoMerge(Context c)throws IOException{MergeStorage.undoMerge(folder(c),backupRoot(c));}

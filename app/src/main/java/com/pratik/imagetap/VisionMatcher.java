@@ -17,7 +17,7 @@ public final class VisionMatcher {
     public static final class Frame implements AutoCloseable {
         final Mat original,rgba,gray,edges;final byte[] pixels,map;final int width,height,originalW,originalH;final double factor;
         final int[] blocked;byte[] originalPixels;final List<RegionRules.Region> areas;
-        RegionRules.Region searchArea;
+        RegionRules.Region searchArea;java.util.function.BooleanSupplier cancelled=()->false;
         double closest;int closestRequired;boolean strictMismatch;
         /** Takes ownership of originalRGBA. Regions apply to all templates. */
         public Frame(Mat originalRGBA,int workingWidth,int fallback,List<RegionRules.Region> regions){
@@ -58,25 +58,29 @@ public final class VisionMatcher {
         frame.searchArea=area;
         try{return findScaled(frame,template,previous,deadlineNanos,baseScale);}finally{frame.searchArea=null;}
     }
+    public static Hit findExpected(Frame frame,Mat template,Hit previous,double scale,RegionRules.Region area){
+        if(frame.cancelled.getAsBoolean()||!Double.isFinite(scale)||scale<=0)return null;frame.searchArea=area;
+        try{if(previous!=null){Hit tracked=search(frame,template,previous.width/(double)template.cols(),previous,Long.MAX_VALUE);if(tracked!=null)return tracked;}return search(frame,template,scale,null,Long.MAX_VALUE);}finally{frame.searchArea=null;}
+    }
     private static Hit findScaled(Frame frame,Mat template,Hit previous,long deadlineNanos,double baseScale){
-        if(template.empty()||template.channels()!=4)return null;
+        if(frame.cancelled.getAsBoolean()||template.empty()||template.channels()!=4)return null;
         Hit best=null;
         if(previous!=null){double scale=previous.width/(double)template.cols();best=search(frame,template,scale,previous,deadlineNanos);if(best!=null)return best;}
         double bestScale=baseScale;
         for(double multiplier:SCALES){double scale=baseScale*multiplier;
-            if(expired(deadlineNanos))break;Hit h=search(frame,template,scale,null,deadlineNanos);
+            if(frame.cancelled.getAsBoolean()||expired(deadlineNanos))break;Hit h=search(frame,template,scale,null,deadlineNanos);
             if(h!=null&&(best==null||h.score>best.score)){best=h;bestScale=scale;}if(best!=null&&best.score==100)return best;
         }
         // Refine the size around a viable match instead of accepting only a handful of fixed sizes.
         if(best!=null)for(double offset:new double[]{-.025,.025,-.05,.05}){
-            if(expired(deadlineNanos))break;Hit h=search(frame,template,bestScale+baseScale*offset,best,deadlineNanos);if(h!=null&&h.score>best.score)best=h;
+            if(frame.cancelled.getAsBoolean()||expired(deadlineNanos))break;Hit h=search(frame,template,bestScale+baseScale*offset,best,deadlineNanos);if(h!=null&&h.score>best.score)best=h;
         }
         return best;
     }
     private static boolean expired(long deadline){return Thread.currentThread().isInterrupted()||System.nanoTime()>deadline;}
     private static Hit search(Frame f,Mat original,double scale,Hit around,long deadline){
         int w=(int)Math.round(original.cols()*f.factor*scale),h=(int)Math.round(original.rows()*f.factor*scale);
-        if(w<8||h<8||w>f.width||h>f.height)return null;
+        if(f.cancelled.getAsBoolean()||w<8||h<8||w>f.width||h>f.height)return null;
         int left=f.searchArea==null?0:(int)Math.ceil(f.searchArea.left*f.width),top=f.searchArea==null?0:(int)Math.ceil(f.searchArea.top*f.height),right=f.searchArea==null?f.width:(int)Math.floor(f.searchArea.right*f.width),bottom=f.searchArea==null?f.height:(int)Math.floor(f.searchArea.bottom*f.height);
         if(around!=null){int ax=(int)Math.round(around.x*f.factor),ay=(int)Math.round(around.y*f.factor);int margin=Math.max(12,(int)Math.round(36*f.factor));left=Math.max(left,ax-margin);top=Math.max(top,ay-margin);right=Math.min(right,ax+w+margin);bottom=Math.min(bottom,ay+h+margin);}
         if(right-left<w||bottom-top<h)return null;
@@ -100,7 +104,7 @@ public final class VisionMatcher {
                 }finally{intensity.release();colorResult.release();intensityView.release();shape.release();inside.release();internal.release();kernel.release();}
             }else {if(std.toArray()[0]<3)return null;Imgproc.matchTemplate(view,gray,result,Imgproc.TM_CCOEFF_NORMED);}
             f.maskCandidates(result,left,top,w,h);Core.patchNaNs(result,0);byte[] target=new byte[w*h*4];color.get(0,0,target);Hit best=null;
-            for(int peak=0;peak<20&&!expired(deadline);peak++){
+            for(int peak=0;peak<20&&!f.cancelled.getAsBoolean()&&!expired(deadline);peak++){
                 Core.MinMaxLocResult mm=Core.minMaxLoc(result);if(Double.isFinite(mm.maxVal)&&mm.maxVal<.55)break;
                 int px=(int)mm.maxLoc.x,py=(int)mm.maxLoc.y,x=left+px,y=top+py;
                 Imgproc.rectangle(result,new Point(Math.max(0,px-w/4),Math.max(0,py-h/4)),new Point(Math.min(result.cols()-1,px+w/4),Math.min(result.rows()-1,py+h/4)),new Scalar(-2),-1);

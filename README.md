@@ -1,62 +1,58 @@
-# Skiptap_6.3
+# Skiptap 6.4
 
-Personal Android image-recognition tapper. Android 11+, ARM64 and x86_64.
-Version name 6.3; internal version code 10. Package remains com.pratik.imagetap.v7 so this is an in-place update of ImageTap 7 / ImageTap_UI_Proto_1 with the included existing development signing key.
+Install Skiptap_6.4.apk over 6.3 without uninstalling. Package and signing identity are unchanged. Android 11 or newer, ARM64 / x86_64. Version code 11. Existing images become Preset 1, with their saved image options intact.
 
-## Install
+## What changed
 
-Install Skiptap_6.3.apk over your existing 6.2, version 7 or UI prototype. Do not uninstall first: saved images, regions and settings are retained. Older ImageTap version 6 has a separate package and cannot transfer its private data automatically. Enable **Skiptap_6.3 recognition** in Android Accessibility settings. No Internet permission is requested; matching runs on the phone.
+### Pause / Resume
 
-## New in 6.3 after review
+The floating control now has Quick save, Pause/Resume and Stop. Pause invalidates pending recognition results and stops scheduling scans. Resume starts scanning again. Manual pause survives service reconnection; Stop ends the session and clears it.
 
-Tap an image to edit its name, active state, source screenshot width and allowed search area. Use Top right for controls that must only match there, or draw a custom area. The complete candidate box must fit; global exclusions still apply. For the supplied 709-pixel screenshot crops, enter 709 as source width, not the icon width. Quick save remembers the full capture width by default. Imports with unknown width retain the original pixel-size behavior.
+Quick save automatically pauses recognition while it captures a screenshot and opens the editor. Saving, cancelling or backing out of that editor releases the automatic pause. If you were already manually paused, you remain paused. Going Home while leaving an unfinished editor open keeps that editor's automatic pause; return and save/cancel it. An already dispatched touch cannot be recalled, and native computations cancel cooperatively at checkpoints.
 
-Priority scheduling now yields under limited processing budgets. Capture tickets and screenshot timestamp checks reject stale work. The floating status reports cycle coverage, and tiny targets reuse one full-resolution frame per batch. Crop selections/masks survive activity recreation. Image writes are atomic; malformed target settings disable the target. Two-frame confirmation defaults on unless an explicit preference was saved.
+### Stable floating control
 
-See REVIEW.md for reproduced failures, results, practical limitations and phone acceptance checks. No semantic training or Smart mode has been reintroduced.
+The expanded control has a reserved three-line status area, fixed-height buttons and a single-line progress label. Switching between scanning, match details and pause no longer changes its height. Long text is truncated instead of growing the panel. Deliberately collapsing the control still changes its size.
 
-## Existing features
+### Every active image sees each captured frame
 
-- Smart recognition, OCR, teaching, outcome review, semantic classification and training UI are removed. No training is required. Old teaching files are unused; existing image targets and global regions remain.
-- Up to **500 image targets**, with gallery pages of 30 and a bounded native template cache. Duplicate review and recoverable merge remain; undo supports the new 500-image limit.
-- **Scan pulse: 0.5–10.0 seconds**, in 0.1-second steps. This sets a minimum interval between capture starts, not a guaranteed processing time. Capture preparation adds about 80 ms; slower devices/large targets can take longer. The floating control shows a live countdown/progress bar and an indeterminate bar while capturing/analyzing.
-- Each pulse checks a fair rotating batch of 1–4 saved images. It does NOT promise all 500 images every half-second. A likely match is prioritized for confirmation; unfinished targets retry with bounded deferrals so one expensive image cannot permanently starve the library. At 500 images, a full sweep may take several minutes. Keep the active library focused and use duplicate merge.
-- **Quick save** replaces Teach. It hides the overlay, captures the current screen, opens the crop/mask editor, and returns to the previous screen after saving or cancelling. Scanning waits while the app/editor is open so the editor itself cannot be tapped. The session remains active. The temporary capture is removed after loading.
-- Crop supports any rectangular aspect ratio, freehand **Lasso**, **Erase / Restore** brushes (1–32 original pixels), mask undo, pinch/pan and up to **48×** zoom relative to fit. PNG transparency stores the ignored pixels. Zoom changes the editing view, not the source resolution.
-- Retained-symbol matching uses color and silhouette edges. Erased/transparent background pixels do not contribute to color verification. Flat areas are not accepted as symbols just because their colors match. A cross is still a visual template, not a semantic understanding of a close button; different styles, colors or sizes may need additional targets.
-- A numerical failure in normalized masked edge matching (nonfinite scores on quiet regions) is eliminated by bounded edge overlap scoring. Repeated identical screenshots are processed; no screen motion or accessibility content-change event is required.
-- Small templates use native screenshot resolution when their shortest side would be below 24 pixels at the regular working resolution. Larger templates use a 720-pixel-wide working image plus full-resolution verification at 100%.
+The rotating 1–4-target batches are removed. Each captured screenshot is retained while every active image is checked against it. Matches are reported as they are found, rather than waiting for the entire collection. The scanner keeps at most one active recognition job and does not build an unbounded screenshot queue.
 
-## Capture a cross on a moving background
+The default checks the expected size, calculated from the source screenshot width. This is an intentional change from 6.3's automatic multi-size search. For your supplied crops from 709-pixel-wide screenshots, use source width 709. Quick save records the phone screenshot width automatically. Do not substitute the cropped icon width.
 
-1. Leave **Tap on detection** off while checking a new target.
-2. Start a session; press **Quick save** on the desired screen.
-3. Draw a tight rectangle around the cross, pinch to zoom, then use Lasso or Erase to remove the surrounding scenery. The dark green underlay indicates ignored pixels. Restore can bring back accidentally erased parts. Use a 1–3 pixel brush for fine edges.
-4. Save. Set image similarity around 90–94% initially and check the green candidate outline. 100% compares the retained RGB pixels exactly and is easily broken by anti-aliasing, scaling or changed edge colors.
-5. Enable **Tap on detection** once your target locations behave as intended. **Repeat visible targets** permits further taps on an unchanged screen; turn it off to tap once per appearance. **Two-frame confirmation** adds another pulse before a tap.
+If the target can appear at other sizes, enable **Settings → Search alternate sizes**. This adds the existing multi-size search for unmatched targets after the expected-size pass. It improves size coverage but increases the interval until the next capture. Existing match accuracy, masks, per-image zones and global exclusions still apply; this update does not lower thresholds or add semantic training.
 
-## Size and recognition limits
+The progress label now says **Expected size · X/N**, or **Scale search · X/N** when enabled. These are checks against the same frame, not images postponed to future screenshots. **All N checked · … ms** reports elapsed time from screenshot capture. A previous candidate may be checked first on the next frame, but no other image is removed from that frame's collection.
 
-The crop accepts 8×8 through 1200×1200 original pixels, with at least 16 retained pixels. Search rejects a scaled candidate below 8 pixels on either side. A distinctive synthetic 8×8 target passes the native-resolution test, but this is not a real-world minimum accuracy guarantee. Prefer clear symbols around 16×16 or larger. Blurry, compressed, low-contrast, partially hidden or heavily anti-aliased symbols can fail at any size. Large zoom cannot create missing image detail.
+### Freshness and practical limits
 
-The entire visible screenshot is searched, excluding configured do-not-scan areas and the floating control's covered rectangle. Regional thresholds use the candidate center and apply independently of the chosen image; the highest applicable region threshold wins. Exclusions reject overlapping target boxes. Scaling searches approximate sizes from 65% to 150% of the source-width-calibrated size, with refinement around viable matches. Rotation and arbitrary perspective are not supported.
+Every image being checked does not mean every comparison finishes instantly. A desktop regression checked 51 opaque synthetic references against one 720×1560 frame in approximately 1.3–1.4 seconds, finding the reference at index 51. That is a narrow desktop test, not a phone benchmark or a guarantee for masks, complex backgrounds, 500 images or alternate-size searches.
 
-A mask ignores erased scenery; it does not infer all possible skip controls or guarantee that a cross will dismiss an ad. Match scores are similarity measures, not probabilities. A fading touch ring means Android completed the gesture, not that the destination app accepted or acted on it.
+A match from a screenshot older than two seconds cannot trigger a tap. It is prioritized for checking on a fresh screenshot. Only one accepted gesture is sent per captured frame. If a control disappears before recognition finishes or appears entirely between captures, this implementation can still miss the opportunity to click. Slowing the scan interval, enabling two-frame confirmation, or enabling alternate-size search can increase latency. Keep active sets focused and use search areas to reduce work. Retaining a past screenshot cannot make a vanished control clickable.
 
-## Session behavior
+### Three named presets
 
-The loop is timer-driven and independent of screen animation. Android screenshot failures, screen-off and lock states show a reason and retry. Android may still suspend/terminate accessibility services or deny protected screenshots; an app cannot guarantee uninterrupted operation against those OS restrictions. The service resumes a previously active session when Android reconnects it. Stop clears that request.
+Open **Images → Presets**.
 
-Tap delay is a separate minimum interval between dispatched taps (0–5000 ms). A zero tap delay does not bypass the chosen scan pulse. No overlapping capture jobs or gestures are intentionally queued. Scan results older than 2 seconds are discarded and retried to avoid touching obsolete coordinates.
+- **Open:** switch to that slot. Images and edits in each collection are retained automatically. Open an empty slot to start a new collection without deleting the old one.
+- **Rename:** name the selected slot.
+- **Save here:** copy the current collection into the selected slot and give it a name. The dialog explains that the destination is replaced. The current collection stays intact. Saving into the already active slot simply updates its name because its images are already saved.
 
-## Build and tests
+Each slot supports up to 500 saved images, with its own enabled states, names, source widths and per-image search areas. Changes to one copy do not change another slot's copy. Global scan settings and global accuracy/exclusion regions remain shared, as stated in the preset dialog. Merge undo belongs to the individual collection.
 
-JDK 17, Android SDK 35, Gradle 8.11.1 / AGP 8.9.2. OpenCV Android 4.12.0. Source includes a personal development signing key for updates; keep it private.
+Preset copies write into a new directory, then commit the slot pointer after the copy succeeds. A failed copy leaves the destination pointer unchanged. Images are not all decoded into memory during copying. Presets are on-device collections, not an external backup or export feature.
 
-```
-./gradlew :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
-sh tests/run-tests.sh
-OPENCV_DESKTOP_JAR=/path/to/opencv-4.9.0-0.jar sh tests/run-tests.sh
-```
+## Validation
 
-The optional desktop OpenCV JAR is the org.openpnp distribution for the native matcher regression suite. Android ships OpenCV 4.12.0; device validation is still required. See VALIDATION.md for checks actually performed and remaining limits.
+- Android assembleDebug, lintDebug and testDebugUnitTest completed successfully.
+- 24 Robolectric Android API 34 tests passed: existing UI/crop/storage checks plus independent manual/Quick save pause state, editor closure preserving manual pause, popup height stability, preset copy/options isolation, invalid save preserving the destination, and three-slot rendering.
+- Eight pure Java regression programs and two native OpenCV test programs passed, including full-frame order coverage for 0/1/51/500 targets, fresh-candidate priority without omissions, retained-frame recognition at index 51, and cancellation in both matcher passes.
+- Floating control and preset-dialog native renders visually inspected.
+- Lint: zero errors, 56 warnings, including existing legacy View, localization and accessibility/drawing conventions.
+- APK version, package and signing certificate checked. Certificate SHA-256: a864d8961f62522dcc7dd8db9ac1f62cd6ab7d8955988f4428b9aea0f8f67a72.
+
+No physical phone or emulator was available. Actual Accessibility screenshot capture, gesture delivery, battery behavior, rapid transient targets, and extended operation still require phone testing. Desktop matcher tests use OpenCV 4.9.0; the APK uses Android OpenCV 4.12.0.
+
+## Suggested first phone check
+
+Keep Tap on detection off. Pause and verify the progress stops; Resume and verify it restarts. Use Quick save, cancel it, and verify scanning resumes; repeat after manually pausing and verify it stays paused. Open an empty preset, add an image, then switch back and check that the original images remain. Finally test the target that previously appeared near the end of the collection and note the displayed total scan time. Enable taps only after confirming the candidate locations.

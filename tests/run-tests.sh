@@ -8,9 +8,12 @@ for name in CropGeometry TargetSchedule TapTiming RegionRules DuplicateSimilarit
 done
 if [ -n "${OPENCV_DESKTOP_JAR:-}" ]; then
     mkdir -p build/native-tests
-    javac -cp "$OPENCV_DESKTOP_JAR" -d build/native-tests app/src/main/java/com/pratik/imagetap/TapTiming.java app/src/main/java/com/pratik/imagetap/RegionRules.java app/src/main/java/com/pratik/imagetap/VisionMatcher.java tests/VisionMatcherTest.java
+    javac -cp "$OPENCV_DESKTOP_JAR" -d build/native-tests app/src/main/java/com/pratik/imagetap/TapTiming.java app/src/main/java/com/pratik/imagetap/RegionRules.java app/src/main/java/com/pratik/imagetap/VisionMatcher.java tests/VisionMatcherTest.java tests/FullFrameScanTest.java
     java -cp "$OPENCV_DESKTOP_JAR:build/native-tests" com.pratik.imagetap.VisionMatcherTest
+    java -cp "$OPENCV_DESKTOP_JAR:build/native-tests" com.pratik.imagetap.FullFrameScanTest
 fi
 
 javac -d build/pure-tests app/src/main/java/com/pratik/imagetap/TargetSchedule.java app/src/main/java/com/pratik/imagetap/CaptureGate.java tests/ReviewRegressionTest.java
 java -cp build/pure-tests com.pratik.imagetap.ReviewRegressionTest
+javac -d build/pure-tests app/src/main/java/com/pratik/imagetap/FrameOrder.java tests/FrameOrderTest.java
+java -cp build/pure-tests com.pratik.imagetap.FrameOrderTest

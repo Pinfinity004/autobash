@@ -1,5 +1,3 @@
-# Skiptap 6.3 validation
+# Skiptap 6.4 validation
 
-See REVIEW.md for the completed test matrix, reproduced baseline failures and explicit device-testing limits. Build: version code 10, version name 6.3.
-
-Evidence is included in tests/review-evidence/.
+See README.md for this release’s completed checks and device-testing limits. REVIEW.md is the historical 6.3 review; rotating batches described there are superseded in 6.4.
