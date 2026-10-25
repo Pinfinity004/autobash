@@ -39,6 +39,13 @@ public class VisionMatcherTest {
         s=new Mat(360,240,CvType.CV_8UC4,new Scalar(245,245,245,255));require(find(s,cross,90,none)==null,"Flat white is not a white cross");
         s=screen();Imgproc.line(s,new Point(112,184),new Point(112,199),new Scalar(245,245,245,255),3);Imgproc.line(s,new Point(104,192),new Point(119,192),new Scalar(245,245,245,255),3);require(find(s,cross,90,none)==null,"A plus is not a cross");
         Mat tiny=new Mat(8,8,CvType.CV_8UC4,new Scalar(10,20,30,255));Imgproc.line(tiny,new Point(1,1),new Point(6,6),new Scalar(250,230,210,255),1);Imgproc.line(tiny,new Point(6,1),new Point(1,6),new Scalar(250,230,210,255),1);s=screen();insert(s,tiny,91,113);h=find(s,tiny,100,none);require(h!=null&&h.x==91&&h.y==113,"8x8 distinctive target at native resolution");tiny.release();cross.release();
+
+        Mat doubled=new Mat();Imgproc.resize(t,doubled,new Size(t.cols()*2,t.rows()*2),0,0,Imgproc.INTER_LINEAR);
+        Mat larger=new Mat(600,480,CvType.CV_8UC4,new Scalar(20,24,29,255));insert(larger,doubled,300,90);
+        long started=System.nanoTime();try(VisionMatcher.Frame f=new VisionMatcher.Frame(larger,720,96,none)){h=VisionMatcher.find(f,t,null,System.nanoTime()+4000000000L,2,new RegionRules.Region(.5f,0,1,.5f,75));require(h!=null&&h.x==300&&h.y==90,"Source-width calibration must find a doubled icon");}System.out.println("Calibrated regional 2x match ms="+(System.nanoTime()-started)/1000000);
+        s=screen();insert(s,t,20,30);try(VisionMatcher.Frame f=new VisionMatcher.Frame(s,720,90,none)){require(VisionMatcher.find(f,t,null,System.nanoTime()+4000000000L,1,new RegionRules.Region(.6f,0,1,.5f,75))==null,"Identical symbol outside per-target region must not trigger");}
+        s=screen();insert(s,t,20,30);insert(s,t,170,30);try(VisionMatcher.Frame f=new VisionMatcher.Frame(s,720,100,none)){h=VisionMatcher.find(f,t,null,System.nanoTime()+4000000000L,1,new RegionRules.Region(.6f,0,1,.5f,75));require(h!=null&&h.x==170,"Allowed copy selected, out-of-zone copy ignored at 100%");}
+        s=screen();insert(s,t,170,30);try(VisionMatcher.Frame f=new VisionMatcher.Frame(s,720,90,Arrays.asList(new RegionRules.Region(.6f,0,1,.5f,90,true)))){require(VisionMatcher.find(f,t,null,System.nanoTime()+4000000000L,1,new RegionRules.Region(.6f,0,1,.5f,75))==null,"Global exclusion must still override per-target search area");}doubled.release();
         t.release();bright.release();scaled.release();wrong.release();alpha.release();composite.release();System.out.println("PASS native vision: exact, brightness, scale, background and text distractors, excluded overlap, regional thresholds, alpha icons, full-resolution refinement, still screens, masked changing backgrounds, 8x8 target, masked exact mode");
     }
 }

@@ -17,6 +17,7 @@ public final class VisionMatcher {
     public static final class Frame implements AutoCloseable {
         final Mat original,rgba,gray,edges;final byte[] pixels,map;final int width,height,originalW,originalH;final double factor;
         final int[] blocked;byte[] originalPixels;final List<RegionRules.Region> areas;
+        RegionRules.Region searchArea;
         double closest;int closestRequired;boolean strictMismatch;
         /** Takes ownership of originalRGBA. Regions apply to all templates. */
         public Frame(Mat originalRGBA,int workingWidth,int fallback,List<RegionRules.Region> regions){
@@ -36,7 +37,7 @@ public final class VisionMatcher {
             if(x<0||y<0||w<1||h<1||x+w>width||y+h>height)return false;
             int stride=width+1;return blocked[(y+h)*stride+x+w]-blocked[y*stride+x+w]-blocked[(y+h)*stride+x]+blocked[y*stride+x]==0;
         }
-        boolean originalAllowed(int x,int y,int w,int h){for(RegionRules.Region r:areas)if(r.excluded&&x+w>r.left*originalW&&x<r.right*originalW&&y+h>r.top*originalH&&y<r.bottom*originalH)return false;return true;}
+        boolean originalAllowed(int x,int y,int w,int h){if(searchArea!=null&&(x<Math.ceil(searchArea.left*originalW)||y<Math.ceil(searchArea.top*originalH)||x+w>Math.floor(searchArea.right*originalW)||y+h>Math.floor(searchArea.bottom*originalH)))return false;for(RegionRules.Region r:areas)if(r.excluded&&x+w>r.left*originalW&&x<r.right*originalW&&y+h>r.top*originalH&&y<r.bottom*originalH)return false;return true;}
         void maskCandidates(Mat result,int left,int top,int w,int h){
             for(RegionRules.Region r:areas)if(r.excluded){
                 int l=Math.max(0,(int)Math.floor(r.left*width)-w+1-left),t=Math.max(0,(int)Math.floor(r.top*height)-h+1-top),right=Math.min(result.cols(),(int)Math.ceil(r.right*width)-left),bottom=Math.min(result.rows(),(int)Math.ceil(r.bottom*height)-top);
@@ -50,17 +51,25 @@ public final class VisionMatcher {
     }
     private static final double[] SCALES={1,.95,1.05,.9,1.1,.8,1.25,.65,1.5};
     public static Hit find(Frame frame,Mat template,Hit previous,long deadlineNanos){
+        return find(frame,template,previous,deadlineNanos,1,null);
+    }
+    public static Hit find(Frame frame,Mat template,Hit previous,long deadlineNanos,double baseScale,RegionRules.Region area){
+        if(!Double.isFinite(baseScale)||baseScale<=0)return null;
+        frame.searchArea=area;
+        try{return findScaled(frame,template,previous,deadlineNanos,baseScale);}finally{frame.searchArea=null;}
+    }
+    private static Hit findScaled(Frame frame,Mat template,Hit previous,long deadlineNanos,double baseScale){
         if(template.empty()||template.channels()!=4)return null;
         Hit best=null;
         if(previous!=null){double scale=previous.width/(double)template.cols();best=search(frame,template,scale,previous,deadlineNanos);if(best!=null)return best;}
-        double bestScale=1;
-        for(double scale:SCALES){
+        double bestScale=baseScale;
+        for(double multiplier:SCALES){double scale=baseScale*multiplier;
             if(expired(deadlineNanos))break;Hit h=search(frame,template,scale,null,deadlineNanos);
             if(h!=null&&(best==null||h.score>best.score)){best=h;bestScale=scale;}if(best!=null&&best.score==100)return best;
         }
         // Refine the size around a viable match instead of accepting only a handful of fixed sizes.
         if(best!=null)for(double offset:new double[]{-.025,.025,-.05,.05}){
-            if(expired(deadlineNanos))break;Hit h=search(frame,template,bestScale+offset,best,deadlineNanos);if(h!=null&&h.score>best.score)best=h;
+            if(expired(deadlineNanos))break;Hit h=search(frame,template,bestScale+baseScale*offset,best,deadlineNanos);if(h!=null&&h.score>best.score)best=h;
         }
         return best;
     }
@@ -68,8 +77,8 @@ public final class VisionMatcher {
     private static Hit search(Frame f,Mat original,double scale,Hit around,long deadline){
         int w=(int)Math.round(original.cols()*f.factor*scale),h=(int)Math.round(original.rows()*f.factor*scale);
         if(w<8||h<8||w>f.width||h>f.height)return null;
-        int left=0,top=0,right=f.width,bottom=f.height;
-        if(around!=null){int ax=(int)Math.round(around.x*f.factor),ay=(int)Math.round(around.y*f.factor);int margin=Math.max(12,(int)Math.round(36*f.factor));left=Math.max(0,ax-margin);top=Math.max(0,ay-margin);right=Math.min(f.width,ax+w+margin);bottom=Math.min(f.height,ay+h+margin);}
+        int left=f.searchArea==null?0:(int)Math.ceil(f.searchArea.left*f.width),top=f.searchArea==null?0:(int)Math.ceil(f.searchArea.top*f.height),right=f.searchArea==null?f.width:(int)Math.floor(f.searchArea.right*f.width),bottom=f.searchArea==null?f.height:(int)Math.floor(f.searchArea.bottom*f.height);
+        if(around!=null){int ax=(int)Math.round(around.x*f.factor),ay=(int)Math.round(around.y*f.factor);int margin=Math.max(12,(int)Math.round(36*f.factor));left=Math.max(left,ax-margin);top=Math.max(top,ay-margin);right=Math.min(right,ax+w+margin);bottom=Math.min(bottom,ay+h+margin);}
         if(right-left<w||bottom-top<h)return null;
         Mat color=new Mat(),gray=new Mat(),alpha=new Mat(),result=new Mat(),view=f.gray.submat(top,bottom,left,right);
         MatOfDouble mean=new MatOfDouble(),std=new MatOfDouble();

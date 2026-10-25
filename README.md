@@ -1,13 +1,21 @@
-# Skiptap_6.2
+# Skiptap_6.3
 
 Personal Android image-recognition tapper. Android 11+, ARM64 and x86_64.
-Version name 6.2; internal version code 9. Package remains com.pratik.imagetap.v7 so this is an in-place update of ImageTap 7 / ImageTap_UI_Proto_1 with the included existing development signing key.
+Version name 6.3; internal version code 10. Package remains com.pratik.imagetap.v7 so this is an in-place update of ImageTap 7 / ImageTap_UI_Proto_1 with the included existing development signing key.
 
 ## Install
 
-Install Skiptap_6.2.apk over your existing version 7 or UI prototype. Do not uninstall first: saved images, regions and settings are retained. Older ImageTap version 6 has a separate package and cannot transfer its private data automatically. Enable **Skiptap_6.2 recognition** in Android Accessibility settings. No Internet permission is requested; matching runs on the phone.
+Install Skiptap_6.3.apk over your existing 6.2, version 7 or UI prototype. Do not uninstall first: saved images, regions and settings are retained. Older ImageTap version 6 has a separate package and cannot transfer its private data automatically. Enable **Skiptap_6.3 recognition** in Android Accessibility settings. No Internet permission is requested; matching runs on the phone.
 
-## Changes
+## New in 6.3 after review
+
+Tap an image to edit its name, active state, source screenshot width and allowed search area. Use Top right for controls that must only match there, or draw a custom area. The complete candidate box must fit; global exclusions still apply. For the supplied 709-pixel screenshot crops, enter 709 as source width, not the icon width. Quick save remembers the full capture width by default. Imports with unknown width retain the original pixel-size behavior.
+
+Priority scheduling now yields under limited processing budgets. Capture tickets and screenshot timestamp checks reject stale work. The floating status reports cycle coverage, and tiny targets reuse one full-resolution frame per batch. Crop selections/masks survive activity recreation. Image writes are atomic; malformed target settings disable the target. Two-frame confirmation defaults on unless an explicit preference was saved.
+
+See REVIEW.md for reproduced failures, results, practical limitations and phone acceptance checks. No semantic training or Smart mode has been reintroduced.
+
+## Existing features
 
 - Smart recognition, OCR, teaching, outcome review, semantic classification and training UI are removed. No training is required. Old teaching files are unused; existing image targets and global regions remain.
 - Up to **500 image targets**, with gallery pages of 30 and a bounded native template cache. Duplicate review and recoverable merge remain; undo supports the new 500-image limit.
@@ -31,7 +39,7 @@ Install Skiptap_6.2.apk over your existing version 7 or UI prototype. Do not uni
 
 The crop accepts 8×8 through 1200×1200 original pixels, with at least 16 retained pixels. Search rejects a scaled candidate below 8 pixels on either side. A distinctive synthetic 8×8 target passes the native-resolution test, but this is not a real-world minimum accuracy guarantee. Prefer clear symbols around 16×16 or larger. Blurry, compressed, low-contrast, partially hidden or heavily anti-aliased symbols can fail at any size. Large zoom cannot create missing image detail.
 
-The entire visible screenshot is searched, excluding configured do-not-scan areas and the floating control's covered rectangle. Regional thresholds apply independently of the chosen image; the highest applicable region threshold wins. Exclusions reject overlapping target boxes. Scaling searches approximate sizes from 65% to 150%, with refinement around viable matches. Rotation and arbitrary perspective are not supported.
+The entire visible screenshot is searched, excluding configured do-not-scan areas and the floating control's covered rectangle. Regional thresholds use the candidate center and apply independently of the chosen image; the highest applicable region threshold wins. Exclusions reject overlapping target boxes. Scaling searches approximate sizes from 65% to 150% of the source-width-calibrated size, with refinement around viable matches. Rotation and arbitrary perspective are not supported.
 
 A mask ignores erased scenery; it does not infer all possible skip controls or guarantee that a cross will dismiss an ad. Match scores are similarity measures, not probabilities. A fading touch ring means Android completed the gesture, not that the destination app accepted or acted on it.
 

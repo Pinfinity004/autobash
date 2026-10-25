@@ -11,3 +11,6 @@ if [ -n "${OPENCV_DESKTOP_JAR:-}" ]; then
     javac -cp "$OPENCV_DESKTOP_JAR" -d build/native-tests app/src/main/java/com/pratik/imagetap/TapTiming.java app/src/main/java/com/pratik/imagetap/RegionRules.java app/src/main/java/com/pratik/imagetap/VisionMatcher.java tests/VisionMatcherTest.java
     java -cp "$OPENCV_DESKTOP_JAR:build/native-tests" com.pratik.imagetap.VisionMatcherTest
 fi
+
+javac -d build/pure-tests app/src/main/java/com/pratik/imagetap/TargetSchedule.java app/src/main/java/com/pratik/imagetap/CaptureGate.java tests/ReviewRegressionTest.java
+java -cp build/pure-tests com.pratik.imagetap.ReviewRegressionTest
