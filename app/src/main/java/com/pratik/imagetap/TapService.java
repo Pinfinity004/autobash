@@ -19,7 +19,7 @@ public class TapService extends AccessibilityService {
     public static TapService instance;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
-    private WindowManager wm; private LinearLayout panel; private TextView status;
+    private WindowManager wm; private LinearLayout panel; private TextView status,tapFeedback;
     private volatile boolean running; private volatile int generation;
     private SharedPreferences prefs;private boolean visionReady;
     // Native objects are used/released only by the recognition worker.
@@ -34,9 +34,10 @@ public class TapService extends AccessibilityService {
     private ProgressBar pulseProgress;
     private Runnable pulseTick;private TextView pulseLabel;
     private int pulseMs=1000;
+    private final TapConfirmation confirmations=new TapConfirmation();
     private boolean actual,repeat,requireConfirmation,gesturePending; private double maxError;
     private String regionJson="[]";private boolean useRegions;
-    private int delayMs,failures,confirmId=-1,confirmX,confirmY,confirmCount,recheckId=-1;
+    private int pressMs=100,delayMs,failures,confirmId=-1,confirmX,confirmY,confirmCount,recheckId=-1;
     private long lastCapture=-1000,lastTap=-1,taps,gestureStarted,lastDispatchedFrame=-1;
     private int attempt; private Runnable pendingCapture,watchdog;
     private Future<?> work;private final CaptureGate captureGate=new CaptureGate();
@@ -53,6 +54,8 @@ public class TapService extends AccessibilityService {
     @Override public void onInterrupt(){if(running){setStatus("Interrupted • retrying");next(generation,1000);}}
     @Override public void onDestroy(){endLoop();try{worker.execute(()->{for(Mat m:templateCache.values())m.release();templateCache.clear();tracking.clear();});}catch(RejectedExecutionException ignored){}worker.shutdown();if(instance==this)instance=null;super.onDestroy();}
     private void setStatus(String value){if(status!=null)status.setText(value);}
+    private void tapState(String message){if(tapFeedback!=null)tapFeedback.setText(message);}
+    private void resetConfirmation(){confirmCount=0;confirmations.clear();}
     private boolean current(int token){return running&&generation==token;}
     private String screenWaitReason(){
         if(!((PowerManager)getSystemService(POWER_SERVICE)).isInteractive())return "Waiting • screen is off";
@@ -63,11 +66,11 @@ public class TapService extends AccessibilityService {
         actual=prefs.getBoolean("tap",false);repeat=prefs.getBoolean("repeat",true);requireConfirmation=prefs.getBoolean("confirm",true);
         maxError=255*(100-TapTiming.similarity(prefs.getInt("similarity",96)))/100.0;
         regionJson=prefs.getString("regions","[]");useRegions=prefs.getBoolean("useRegions",true);
-        delayMs=TapTiming.delay(prefs.getInt("delayMs",0));pulseMs=Math.max(500,Math.min(10000,prefs.getInt("pulseMs",1000)));
+        pressMs=TapTiming.press(prefs.getInt("pressMs",100));delayMs=TapTiming.delay(prefs.getInt("delayMs",0));pulseMs=Math.max(500,Math.min(10000,prefs.getInt("pulseMs",1000)));
     }
     private void loadTargets(){
         targets.clear();targets.addAll(TargetStore.activeFiles(this));schedule=new TargetSchedule();
-        coverage="";latched=new boolean[targets.size()];missing=new int[targets.size()];confirmCount=0;confirmId=-1;recheckId=-1;
+        coverage="";latched=new boolean[targets.size()];missing=new int[targets.size()];resetConfirmation();confirmId=-1;recheckId=-1;
     }
     public boolean startSession(){
         if(!visionReady){Toast.makeText(this,"Native recognition could not load. Install the correct Skiptap build for your device.",Toast.LENGTH_LONG).show();return false;}
@@ -85,11 +88,11 @@ public class TapService extends AccessibilityService {
         if(prefs==null)prefs=getSharedPreferences("config",0);
         prefs.edit().putBoolean("sessionActive",false).putBoolean("sessionPaused",false).commit();pause.reset();quickRequested=false;endLoop();
     }
-    private void invalidateScan(){generation++;attempt++;main.removeCallbacksAndMessages(null);captureGate.reset();confirmCount=0;confirmId=-1;if(marker!=null)marker.setVisibility(View.INVISIBLE);}
+    private void invalidateScan(){generation++;attempt++;main.removeCallbacksAndMessages(null);captureGate.reset();gesturePending=false;resetConfirmation();confirmId=-1;if(marker!=null)marker.setVisibility(View.INVISIBLE);}
     public void togglePause(){pause.toggle();prefs.edit().putBoolean("sessionPaused",pause.manual).commit();invalidateScan();next(generation,0);}
     private void requestQuickSave(){pause.beginQuick();quickRequested=true;invalidateScan();setStatus("Quick save · capturing");next(generation,0);}
     public void quickSaveClosed(){pause.endQuick();quickRequested=false;if(running){invalidateScan();next(generation,0);}}
-    private void showPaused(){if(pauseButton!=null)pauseButton.setText(pause.manual?"Resume":"Pause");setStatus(pause.quick?"Paused · Quick save editor": "Paused · tap Resume");if(pulseLabel!=null)pulseLabel.setText("Scanning paused");if(pulseProgress!=null){pulseProgress.setIndeterminate(false);pulseProgress.setProgress(0);}}
+    private void showPaused(){tapState("Paused · no new taps");if(pauseButton!=null)pauseButton.setText(pause.manual?"Resume":"Pause");setStatus(pause.quick?"Paused · Quick save editor": "Paused · tap Resume");if(pulseLabel!=null)pulseLabel.setText("Scanning paused");if(pulseProgress!=null){pulseProgress.setIndeterminate(false);pulseProgress.setProgress(0);}}
     private void endLoop(){
         if(pulseTick!=null)main.removeCallbacks(pulseTick);
         running=false;generation++;attempt++;main.removeCallbacksAndMessages(null);pendingCapture=null;watchdog=null;
@@ -104,9 +107,10 @@ public class TapService extends AccessibilityService {
         actions.removeView(stop);actions.addView(stop,new LinearLayout.LayoutParams(0,Ui.dp(this,48),1));for(Button b:new Button[]{teach,pauseButton,stop}){b.setMaxLines(1);b.setTextSize(11);b.setGravity(Gravity.CENTER);b.setPadding(Ui.dp(this,4),Ui.dp(this,8),Ui.dp(this,4),Ui.dp(this,8));}
         pulseLabel=Ui.label(this,"Next scan",10,Ui.MUTED);pulseLabel.setPadding(0,Ui.dp(this,8),0,0);pulseLabel.setSingleLine(true);pulseLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);panel.addView(pulseLabel,new LinearLayout.LayoutParams(-1,Ui.dp(this,28)));
         pulseProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);pulseProgress.setMax(1000);pulseProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Ui.LINE));pulseProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.GREEN));panel.addView(pulseProgress,new LinearLayout.LayoutParams(-1,Ui.dp(this,6)));
+        tapFeedback=Ui.label(this,actual?"Tap enabled · waiting for match":"Preview · taps off",10,Ui.GREEN);tapFeedback.setMaxLines(2);tapFeedback.setEllipsize(android.text.TextUtils.TruncateAt.END);tapFeedback.setPadding(0,Ui.dp(this,6),0,0);panel.addView(tapFeedback,new LinearLayout.LayoutParams(-1,Ui.dp(this,38)));
         WindowManager.LayoutParams p=new WindowManager.LayoutParams(Ui.dp(this,264),-2,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT);p.gravity=Gravity.TOP|Gravity.END;p.x=Ui.dp(this,12);p.y=Ui.dp(this,110);
         marker=new FocusOverlay(this);android.util.DisplayMetrics metrics=new android.util.DisplayMetrics();wm.getDefaultDisplay().getRealMetrics(metrics);WindowManager.LayoutParams mp=new WindowManager.LayoutParams(metrics.widthPixels,metrics.heightPixels,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN|WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,PixelFormat.TRANSLUCENT);mp.gravity=Gravity.TOP|Gravity.START;mp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;wm.addView(marker,mp);wm.addView(panel,p);
-        final boolean[] collapsed={false};emblem.setOnClickListener(v->{collapsed[0]=!collapsed[0];brand.setVisibility(collapsed[0]?View.GONE:View.VISIBLE);status.setVisibility(collapsed[0]?View.GONE:View.VISIBLE);actions.setVisibility(collapsed[0]?View.GONE:View.VISIBLE);pulseProgress.setVisibility(collapsed[0]?View.GONE:View.VISIBLE);pulseLabel.setVisibility(collapsed[0]?View.GONE:View.VISIBLE);p.width=Ui.dp(this,collapsed[0]?56:264);p.x=Math.min(p.x,Math.max(0,getResources().getDisplayMetrics().widthPixels-p.width));p.y=Math.min(p.y,Math.max(0,getResources().getDisplayMetrics().heightPixels-Ui.dp(this,collapsed[0]?56:240)));wm.updateViewLayout(panel,p);emblem.setContentDescription(collapsed[0]?"Expand Skiptap controls. Drag to move.":"Collapse Skiptap controls. Drag to move.");});
+        final boolean[] collapsed={false};emblem.setOnClickListener(v->{collapsed[0]=!collapsed[0];brand.setVisibility(collapsed[0]?View.GONE:View.VISIBLE);status.setVisibility(collapsed[0]?View.GONE:View.VISIBLE);actions.setVisibility(collapsed[0]?View.GONE:View.VISIBLE);pulseProgress.setVisibility(collapsed[0]?View.GONE:View.VISIBLE);pulseLabel.setVisibility(collapsed[0]?View.GONE:View.VISIBLE);tapFeedback.setVisibility(collapsed[0]?View.GONE:View.VISIBLE);p.width=Ui.dp(this,collapsed[0]?56:264);p.x=Math.min(p.x,Math.max(0,getResources().getDisplayMetrics().widthPixels-p.width));p.y=Math.min(p.y,Math.max(0,getResources().getDisplayMetrics().heightPixels-Ui.dp(this,collapsed[0]?56:240)));wm.updateViewLayout(panel,p);emblem.setContentDescription(collapsed[0]?"Expand Skiptap controls. Drag to move.":"Collapse Skiptap controls. Drag to move.");});
         View.OnTouchListener drag=new View.OnTouchListener(){float x,y;int ox,oy;boolean moved;public boolean onTouch(View v,MotionEvent e){if(e.getAction()==MotionEvent.ACTION_DOWN){x=e.getRawX();y=e.getRawY();ox=p.x;oy=p.y;moved=false;return true;}if(e.getAction()==MotionEvent.ACTION_MOVE){if(Math.abs(e.getRawX()-x)+Math.abs(e.getRawY()-y)>Ui.dp(TapService.this,5))moved=true;if(moved){android.util.DisplayMetrics m=getResources().getDisplayMetrics();p.x=Math.max(0,Math.min(m.widthPixels-panel.getWidth(),ox-(int)(e.getRawX()-x)));p.y=Math.max(0,Math.min(m.heightPixels-panel.getHeight(),oy+(int)(e.getRawY()-y)));wm.updateViewLayout(panel,p);}return true;}if(e.getAction()==MotionEvent.ACTION_UP){if(!moved)v.performClick();return true;}return true;}};emblem.setOnTouchListener(drag);status.setOnTouchListener(drag);
     }
     private void focus(Rect rect,String title){if(marker!=null){marker.preferences(prefs.getBoolean("focusGuides",true),prefs.getBoolean("reduceMotion",false));marker.candidate(rect,title);marker.setVisibility(View.VISIBLE);}}
@@ -129,7 +133,7 @@ public class TapService extends AccessibilityService {
         if(!current(token)||attempt!=captureAttempt)return;
         if(panel!=null)panel.setVisibility(View.VISIBLE);
         if(watchdog!=null)main.removeCallbacks(watchdog);watchdog=null;attempt++;
-        captureGate.reset();confirmCount=0;setStatus(reason+" • retrying");next(token,TapTiming.retryWait(++failures));
+        captureGate.reset();resetConfirmation();setStatus(reason+" • retrying");next(token,TapTiming.retryWait(++failures));
     }
     private void capture(int token){
         if(!current(token))return;if(pause.paused()&&!quickRequested){showPaused();return;}pendingCapture=null;settings();if(captureGate.busy())return;
@@ -137,9 +141,9 @@ public class TapService extends AccessibilityService {
         if(work!=null&&!work.isDone()){next(token,100);return;}
         try{
             if(!quickRequested&&targets.isEmpty()){setStatus("Waiting • add a target");next(token,1000);return;}
-            String wait=screenWaitReason();if(wait!=null){confirmCount=0;setStatus(wait);next(token,1000);return;}
+            String wait=screenWaitReason();if(wait!=null){resetConfirmation();setStatus(wait);next(token,1000);return;}
         }catch(RuntimeException e){setStatus("Waiting for screen access • retrying");next(token,1000);return;}
-        if(gesturePending){if(SystemClock.elapsedRealtime()-gestureStarted>2000){gesturePending=false;setStatus("Tap timeout • retrying");}else{next(token,50);return;}}
+        if(gesturePending){if(SystemClock.elapsedRealtime()-gestureStarted>2000){gesturePending=false;setStatus("Tap timeout • retrying");tapState("No Android callback · retrying");}else{next(token,50);return;}}
         boolean quickCapture=quickRequested;int ticket=captureGate.begin();if(ticket==0)return;
         if(quickCapture&&panel!=null)panel.setVisibility(View.INVISIBLE);
         main.postDelayed(()->requestScreenshot(token,quickCapture,ticket),quickCapture?80:0);
@@ -214,8 +218,8 @@ public class TapService extends AccessibilityService {
                         }
                         final String diagnostic=frame.diagnostic();boolean any=false;for(VisionMatcher.Hit h:hits)if(h!=null)any=true;final boolean matched=any;
                         main.post(()->{if(!current(token))return;long elapsed=SystemClock.uptimeMillis()-capturedAt;coverage="All "+files.length+" checked · "+elapsed+" ms";
-                            for(int i=0;i<checked.length;i++)if(checked[i]&&hits[i]==null&&++missing[i]>=2)latched[i]=false;
-                            if(!matched){confirmCount=0;confirmId=-1;focus(null,"");setStatus(coverage+"\n"+diagnostic);}
+                            for(int i=0;i<checked.length;i++)if(checked[i]&&hits[i]==null){confirmations.reset(i);if(++missing[i]>=2)latched[i]=false;}
+                            if(!matched){resetConfirmation();confirmId=-1;focus(null,"");setStatus(coverage+"\n"+diagnostic);}
                             else if(!CaptureGate.fresh(SystemClock.uptimeMillis(),capturedAt))setStatus(coverage+"\nOlder frame · scanning again");
                             next(token);
                         });
@@ -226,34 +230,46 @@ public class TapService extends AccessibilityService {
     }
     private void finish(VisionMatcher.Hit[] hits,boolean[] checked,int width,int height,int token,double scannedLimit,String scannedRegions,boolean scannedUseRegions,String diagnostic,long capturedAt,boolean reschedule){
         if(!current(token))return;settings();
-        if(editorOpen||!CaptureGate.fresh(SystemClock.uptimeMillis(),capturedAt)){if(reschedule)next(token);return;}
-        if(Double.compare(maxError,scannedLimit)!=0||!regionJson.equals(scannedRegions)||useRegions!=scannedUseRegions){confirmCount=0;confirmId=-1;if(reschedule)next(token);return;}
-        String wait=screenWaitReason();if(wait!=null){confirmCount=0;setStatus(wait);next(token,1000);return;}
+        if(pause.paused()){tapState("Paused · tap blocked");return;}if(editorOpen){tapState("Editor open · tap blocked");return;}if(!CaptureGate.fresh(SystemClock.uptimeMillis(),capturedAt)){recheckId=confirmId;tapState("Old frame · fresh check required");if(reschedule)next(token);return;}
+        if(Double.compare(maxError,scannedLimit)!=0||!regionJson.equals(scannedRegions)||useRegions!=scannedUseRegions){resetConfirmation();confirmId=-1;if(reschedule)next(token);return;}
+        String wait=screenWaitReason();if(wait!=null){resetConfirmation();setStatus(wait);next(token,1000);return;}
         android.util.DisplayMetrics dm=new android.util.DisplayMetrics();wm.getDefaultDisplay().getRealMetrics(dm);
-        if(dm.widthPixels!=width||dm.heightPixels!=height){confirmCount=0;if(reschedule)next(token);return;}
+        if(dm.widthPixels!=width||dm.heightPixels!=height){tapState("Display changed · recapturing");resetConfirmation();if(reschedule)next(token);return;}
         int chosen=-1;VisionMatcher.Hit best=null;
         for(int i=0;i<hits.length;i++){
             if(!checked[i])continue;
             if(hits[i]==null){if(++missing[i]>=2)latched[i]=false;}
             else{missing[i]=0;if((repeat||!latched[i])&&(best==null||(i==confirmId)||(!(chosen==confirmId)&&hits[i].score>best.score))){chosen=i;best=hits[i];}}
         }
-        if(best==null){focus(null,"");confirmCount=0;confirmId=-1;setStatus((actual?"Scanning • "+taps+" taps":"Test mode")+"\n"+coverage+"\n"+diagnostic);if(reschedule)next(token);return;}
+        if(best==null){tapState(repeat?"No eligible target":"Already tapped · Repeat visible targets off");if(reschedule)next(token);return;}
         int x=Math.round(best.x+best.width/2f),y=Math.round(best.y+best.height/2f);
         focus(new Rect(best.x,best.y,best.x+best.width,best.y+best.height),actual?"Target · "+Math.round(best.score)+"%":"Preview · "+Math.round(best.score)+"%");
-        if(chosen==confirmId&&Math.abs(x-confirmX)<18&&Math.abs(y-confirmY)<18)confirmCount++;else confirmCount=1;
+        confirmCount=confirmations.observe(chosen,x,y,capturedAt);
         confirmId=chosen;confirmX=x;confirmY=y;
         setStatus("Target "+(chosen+1)+" • "+x+", "+y+" • "+String.format(java.util.Locale.US,"%.1f",best.score)+"/"+best.accuracy+"%"+(actual?" • "+delayMs+"ms":" • test"));
         int[] pos=new int[2];panel.getLocationOnScreen(pos);Rect overlay=new Rect(pos[0]-8,pos[1]-8,pos[0]+panel.getWidth()+8,pos[1]+panel.getHeight()+8);
-        if(actual&&lastDispatchedFrame!=capturedAt&&CaptureGate.fresh(SystemClock.uptimeMillis(),capturedAt)&&(!requireConfirmation||confirmCount>=2)&&TapTiming.canTap(SystemClock.elapsedRealtime(),lastTap,delayMs,gesturePending)&&!overlay.contains(x,y)){
-            Path path=new Path();path.moveTo(x,y);int id=chosen;gesturePending=true;gestureStarted=SystemClock.elapsedRealtime();
-            boolean accepted=dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(path,0,25)).build(),new GestureResultCallback(){
-                @Override public void onCompleted(GestureDescription g){if(current(token)){gesturePending=false;latched[id]=true;taps++;touchPulse(x,y);}}
-                @Override public void onCancelled(GestureDescription g){if(current(token)){gesturePending=false;setStatus("Tap cancelled • retrying");}}
-            },main);
-            if(accepted){lastDispatchedFrame=capturedAt;lastTap=SystemClock.elapsedRealtime();confirmCount=0;}else{gesturePending=false;setStatus("Tap unavailable • retrying");}
-        }
+        String blocked=null;
+        if(!actual)blocked="Preview · taps off";
+        else if(lastDispatchedFrame==capturedAt)blocked="Already sent a tap for this frame";
+        else if(!CaptureGate.fresh(SystemClock.uptimeMillis(),capturedAt))blocked="Old frame · fresh check required";
+        else if(requireConfirmation&&confirmCount<2)blocked="Target "+(chosen+1)+" · confirming 1/2 frames";
+        else if(gesturePending)blocked="Waiting for Android gesture callback";
+        else if(!TapTiming.canTap(SystemClock.elapsedRealtime(),lastTap,delayMs,false))blocked="Waiting for configured tap delay";
+        else if(overlay.contains(x,y))blocked="Move floating controls away from target";
+        if(blocked!=null){tapState(blocked);if(reschedule)next(token);return;}
+        Path path=new Path();path.moveTo(x,y);int id=chosen;gesturePending=true;gestureStarted=SystemClock.elapsedRealtime();
+        tapState("Sending touch · "+pressMs+" ms");
+        try{
+            boolean accepted=sendTapGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(path,0,pressMs)).build(),new GestureResultCallback(){
+                @Override public void onCompleted(GestureDescription g){if(current(token)){gesturePending=false;latched[id]=true;taps++;tapState("Android completed · "+taps+" taps");touchPulse(x,y);}}
+                @Override public void onCancelled(GestureDescription g){if(current(token)){gesturePending=false;tapState("Android cancelled touch · retrying");}}
+            });
+            if(accepted){lastDispatchedFrame=capturedAt;lastTap=SystemClock.elapsedRealtime();confirmations.reset(id);confirmCount=0;}else{gesturePending=false;tapState("Android rejected touch · check Accessibility");}
+        }catch(RuntimeException e){gesturePending=false;tapState("Touch unavailable · check Accessibility");}
         if(reschedule)next(token);
     }
+    /** Adapter for exercising gesture gates and callbacks without a physical device. */
+    protected boolean sendTapGesture(GestureDescription gesture,GestureResultCallback callback){return dispatchGesture(gesture,callback,main);}
     private List<RegionRules.Region> scanAreas(int w,int h){
         List<RegionRules.Region> out=useRegions?RegionStore.decode(regionJson):new ArrayList<>();
         if(panel!=null){int[] p=new int[2];panel.getLocationOnScreen(p);float l=Math.max(0,(p[0]-8f)/w),t=Math.max(0,(p[1]-8f)/h),r=Math.min(1,(p[0]+panel.getWidth()+8f)/w),b=Math.min(1,(p[1]+panel.getHeight()+8f)/h);if(r>l&&b>t)out.add(new RegionRules.Region(l,t,r,b,100,true));}

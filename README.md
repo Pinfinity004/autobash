@@ -1,6 +1,10 @@
-# Skiptap 6.4
+# Skiptap 6.4.1
 
-Install Skiptap_6.4.apk over 6.3 without uninstalling. Package and signing identity are unchanged. Android 11 or newer, ARM64 / x86_64. Version code 11. Existing images become Preset 1, with their saved image options intact.
+Install Skiptap_6.4.1.apk over 6.4 without uninstalling. Package and signing identity are unchanged. Android 11 or newer, ARM64 / x86_64. Version code 12. Existing images become Preset 1, with their saved image options intact.
+
+## Tap delivery patch
+
+See TAP_FIX_6.4.1.md for the independent confirmation fix, 100 ms default touch duration, persistent tap-status messages and the 33-test validation results. The following sections describe the retained 6.4 features and their original validation.
 
 ## What changed
 
