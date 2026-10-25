@@ -1,3 +1,3 @@
-# Skiptap 6.4.1 validation
+# AutoBash 6.5 validation
 
-See TAP_FIX_6.4.1.md for the current completed checks and explicit real-device limits. README.md retains the 6.4 feature guide. REVIEW.md is the historical 6.3 review.
+Current release: AUTOBASH_6.5.md. Forty Android UI/model tests pass; APK version 6.5/code 13. Historical recognition and tap-delivery checks remain in README.md, TAP_FIX_6.4.1.md and tests/review-evidence.

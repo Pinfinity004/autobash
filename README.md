@@ -1,3 +1,7 @@
+# AutoBash 6.5
+
+See AUTOBASH_6.5.md for this release’s identity, controls, installation, previews and validation. The following material documents the earlier Skiptap releases whose recognition functionality is retained.
+
 # Skiptap 6.4.1
 
 Install Skiptap_6.4.1.apk over 6.4 without uninstalling. Package and signing identity are unchanged. Android 11 or newer, ARM64 / x86_64. Version code 12. Existing images become Preset 1, with their saved image options intact.
