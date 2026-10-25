@@ -1,7 +1,9 @@
 package com.pratik.imagetap;
 /** Timing uses elapsed time, never wall-clock time or session/click limits. */
 final class TapTiming {
-    static final int MIN_CAPTURE_MS=350;
+    static final int MIN_CAPTURE_MS=100;
+    static int pulse(int value){return Math.max(100,Math.min(10000,value));}
+    static int throttledCaptureFloor(int current){return Math.min(2000,Math.max(350,current+100));}
     static int similarity(int value){return Math.max(75,Math.min(100,value));}
     static int press(int value){return Math.max(40,Math.min(250,value));}
     static int delay(int value){return Math.max(0,Math.min(5000,value));}

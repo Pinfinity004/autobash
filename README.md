@@ -1,3 +1,7 @@
+# Current release: AutoBash 6.7
+
+See AUTOBASH_6.7.md for the six new features, preset sharing, installation, and validation. Earlier release documentation below is retained for history.
+
 # Current release: AutoBash 6.6
 
 See `AUTOBASH_6.6.md` for the hybrid recognition pipeline, benchmark results, installation, and testing notes. Earlier release documentation below is retained for history.

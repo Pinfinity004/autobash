@@ -20,7 +20,7 @@ final class RegionEditor extends LinearLayout {
         label("Screen regions",22);label("This black canvas represents your entire screen. Draw a rectangle to choose its accuracy or exclude it from scanning.",13);
         preview=new CropView(context,blankScreen);preview.selectionFinished=()->areaOptions(-1);addView(preview,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout tools=new LinearLayout(context);addView(tools);button("−",tools,()->preview.zoom(1/1.5f));button("+",tools,()->preview.zoom(1.5f));button("Fit",tools,preview::resetView);
-        ToggleButton move=new ToggleButton(context);move.setTextOff("Select");move.setTextOn("Move");move.setChecked(false);tools.addView(move,new LinearLayout.LayoutParams(0,-2,1));move.setOnCheckedChangeListener((b,on)->preview.setPanMode(on));
+        ToggleButton move=new ActiveToggle(context);move.setTextOff("Select");move.setTextOn("Move");move.setChecked(false);tools.addView(move,new LinearLayout.LayoutParams(0,-2,1));move.setOnCheckedChangeListener((b,on)->preview.setPanMode(on));
         LinearLayout actions=new LinearLayout(context);addView(actions);button("Set selected area",actions,()->areaOptions(-1));button("Clear areas",actions,()->{areas.clear();refresh();});
         count=label("",14);ScrollView scroll=new ScrollView(context);rows=new LinearLayout(context);rows.setOrientation(VERTICAL);scroll.addView(rows);addView(scroll,new LinearLayout.LayoutParams(-1,dp(140)));
         label("Red = do not scan. Green = custom accuracy. Exclusions win overlaps; any target touching an excluded area is ignored. Unmarked space uses main accuracy.",12);
@@ -40,7 +40,7 @@ final class RegionEditor extends LinearLayout {
             region=new RegionRules.Region(r.left/screenMap.getWidth(),r.top/screenMap.getHeight(),r.right/screenMap.getWidth(),r.bottom/screenMap.getHeight(),96);
         }else region=areas.get(index);
         LinearLayout form=new LinearLayout(getContext());form.setOrientation(VERTICAL);form.setPadding(dp(16),dp(8),dp(16),dp(8));
-        Switch exclude=new Switch(getContext());exclude.setText("Do not scan this area");exclude.setChecked(region.excluded);form.addView(exclude);
+        Switch exclude=new ActiveSwitch(getContext());exclude.setText("Do not scan this area");exclude.setChecked(region.excluded);form.addView(exclude);
         TextView value=new TextView(getContext());value.setText(region.excluded?"Excluded from recognition":"Accuracy: "+region.accuracy+"%");form.addView(value);SeekBar slider=new SeekBar(getContext());slider.setMax(25);slider.setProgress(region.accuracy-75);slider.setEnabled(!region.excluded);form.addView(slider);
         exclude.setOnCheckedChangeListener((b,on)->{slider.setEnabled(!on);value.setText(on?"Excluded from recognition":"Accuracy: "+(75+slider.getProgress())+"%");});
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}public void onProgressChanged(SeekBar s,int p,boolean user){value.setText("Accuracy: "+(75+p)+"%");}});

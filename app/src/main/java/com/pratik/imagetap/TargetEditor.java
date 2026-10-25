@@ -4,7 +4,7 @@ import android.app.*;import android.graphics.*;import android.text.InputType;imp
 final class TargetEditor {
  static void open(Activity a,File file,Runnable changed){
   TargetOptions old=TargetOptions.load(a,file);LinearLayout form=Ui.column(a);int pad=Ui.dp(a,18);form.setPadding(pad,pad,pad,pad);ScrollView scroll=new ScrollView(a);scroll.addView(form);
-  Switch active=new Switch(a);active.setText("Include in scans");active.setChecked(old.enabled);form.addView(active);
+  Switch active=new ActiveSwitch(a);active.setText("Include in scans");active.setChecked(old.enabled);form.addView(active);
   EditText name=new EditText(a);name.setSingleLine(true);name.setHint("Optional target name");name.setText(old.name);form.addView(name);
   form.addView(Ui.label(a,"Source screenshot width (pixels)",14,Ui.TEXT));EditText width=new EditText(a);width.setInputType(InputType.TYPE_CLASS_NUMBER);width.setSingleLine(true);width.setHint("0 = keep original pixel size");width.setText(Integer.toString(old.sourceWidth));form.addView(width);
   form.addView(Ui.label(a,"For a crop from a 709 px-wide screenshot, enter 709—not the cropped icon width. Leave 0 if unknown. This adjusts size, not image detail.",12,Ui.MUTED));
