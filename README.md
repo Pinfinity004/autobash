@@ -1,3 +1,7 @@
+# Current release: AutoBash 6.6
+
+See `AUTOBASH_6.6.md` for the hybrid recognition pipeline, benchmark results, installation, and testing notes. Earlier release documentation below is retained for history.
+
 # AutoBash 6.5
 
 See AUTOBASH_6.5.md for this release’s identity, controls, installation, previews and validation. The following material documents the earlier Skiptap releases whose recognition functionality is retained.

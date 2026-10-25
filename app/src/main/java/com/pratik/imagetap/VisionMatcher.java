@@ -14,13 +14,60 @@ public final class VisionMatcher {
         byte[] bytes=new byte[width*height*4];for(int i=0;i<pixels.length;i++){int c=pixels[i];bytes[4*i]=(byte)(c>>16);bytes[4*i+1]=(byte)(c>>8);bytes[4*i+2]=(byte)c;bytes[4*i+3]=(byte)(c>>>24);}
         Mat rgba=new Mat(height,width,CvType.CV_8UC4);rgba.put(0,0,bytes);return rgba;
     }
+    /** Worker-confined, bounded cache. Templates are immutable while cached. */
+    public static final class Cache implements AutoCloseable {
+        private final LinkedHashMap<String,Prepared> entries=new LinkedHashMap<>(32,.75f,true);
+        private long bytes;
+        Prepared get(Mat source,int w,int h,boolean down){
+            String key=source.nativeObj+":"+w+":"+h+":"+down;
+            Prepared p=entries.get(key);if(p!=null)return p;
+            p=new Prepared(source,w,h,down);entries.put(key,p);bytes+=p.bytes;
+            while(entries.size()>1024||bytes>32L*1024*1024){
+                String first=entries.keySet().iterator().next();if(first.equals(key))break;
+                Prepared old=entries.remove(first);bytes-=old.bytes;old.close();
+            }
+            return p;
+        }
+        /** Call before releasing/replacing source Mats; native addresses can be reused. */
+        public void clear(){for(Prepared p:entries.values())p.close();entries.clear();bytes=0;}
+        public void close(){clear();}
+    }
+    private static final class Prepared implements AutoCloseable {
+        final Mat color=new Mat(),gray=new Mat(),alpha=new Mat(),outline=new Mat();
+        final byte[] pixels;final int kept,edgeCount;final boolean transparent,usable,thin;final long bytes;
+        Prepared(Mat source,int w,int h,boolean down){
+            Imgproc.resize(source,color,new Size(w,h),0,0,down?Imgproc.INTER_AREA:Imgproc.INTER_LINEAR);
+            Imgproc.cvtColor(color,gray,Imgproc.COLOR_RGBA2GRAY);Core.extractChannel(color,alpha,3);
+            Imgproc.threshold(alpha,alpha,127,255,Imgproc.THRESH_BINARY);kept=Core.countNonZero(alpha);transparent=kept<w*h;
+            MatOfDouble mean=new MatOfDouble(),std=new MatOfDouble();double deviation;
+            try{Core.meanStdDev(gray,mean,std,alpha);deviation=std.toArray()[0];}finally{mean.release();std.release();}
+            int interiorCount=0;
+            if(transparent){
+                Mat inside=new Mat(),internal=new Mat(),kernel=Imgproc.getStructuringElement(Imgproc.MORPH_RECT,new Size(3,3));
+                try{Imgproc.Canny(alpha,outline,50,120);Imgproc.erode(alpha,inside,kernel);interiorCount=Core.countNonZero(inside);Imgproc.Canny(gray,internal,50,120);Core.bitwise_and(internal,inside,internal);Core.bitwise_or(outline,internal,outline);}
+                finally{inside.release();internal.release();kernel.release();}
+                edgeCount=Core.countNonZero(outline);
+            }else edgeCount=0;
+            thin=transparent&&interiorCount<kept*.08;
+            usable=kept>=16&&(transparent?edgeCount>=4:deviation>=3);
+            pixels=new byte[w*h*4];color.get(0,0,pixels);bytes=(long)w*h*(transparent?11:10);
+        }
+        public void close(){color.release();gray.release();alpha.release();outline.release();}
+    }
     public static final class Frame implements AutoCloseable {
         final Mat original,rgba,gray,edges;final byte[] pixels,map;final int width,height,originalW,originalH;final double factor;
         final int[] blocked;byte[] originalPixels;final List<RegionRules.Region> areas;
+        final Cache cache;final boolean ownsCache;Frame coarse;public boolean hybrid=true;
+        public long proposalSearches,refinementSearches,directSearches;
         RegionRules.Region searchArea;java.util.function.BooleanSupplier cancelled=()->false;
         double closest;int closestRequired;boolean strictMismatch;
         /** Takes ownership of originalRGBA. Regions apply to all templates. */
         public Frame(Mat originalRGBA,int workingWidth,int fallback,List<RegionRules.Region> regions){
+            this(originalRGBA,workingWidth,fallback,regions,new Cache(),true);
+        }
+        public Frame(Mat originalRGBA,int workingWidth,int fallback,List<RegionRules.Region> regions,Cache cache){this(originalRGBA,workingWidth,fallback,regions,cache,false);}
+        private Frame(Mat originalRGBA,int workingWidth,int fallback,List<RegionRules.Region> regions,Cache cache,boolean ownsCache){
+            this.cache=cache;this.ownsCache=ownsCache;
             areas=new ArrayList<>(regions);original=originalRGBA;originalW=original.cols();originalH=original.rows();factor=Math.min(1.0,workingWidth/(double)originalW);
             width=(int)Math.round(originalW*factor);height=(int)Math.round(originalH*factor);rgba=new Mat();
             Imgproc.resize(original,rgba,new Size(width,height),0,0,Imgproc.INTER_AREA);gray=new Mat();Imgproc.cvtColor(rgba,gray,Imgproc.COLOR_RGBA2GRAY);
@@ -47,7 +94,7 @@ public final class VisionMatcher {
         void observe(double score,int required,boolean mismatch){if(score>closest){closest=score;closestRequired=required;strictMismatch=mismatch;}}
         String diagnostic(){if(closest<=0)return "No close match";return strictMismatch?String.format(java.util.Locale.US,"Closest shape %.1f%% · exact pixels differ",closest):String.format(java.util.Locale.US,"Closest %.1f%% / need %d%%",closest,closestRequired);}
         byte[] originalBytes(){if(originalPixels==null){originalPixels=new byte[originalW*originalH*4];original.get(0,0,originalPixels);}return originalPixels;}
-        @Override public void close(){original.release();rgba.release();gray.release();edges.release();}
+        @Override public void close(){if(coarse!=null)coarse.close();original.release();rgba.release();gray.release();edges.release();if(ownsCache)cache.close();}
     }
     private static final double[] SCALES={1,.95,1.05,.9,1.1,.8,1.25,.65,1.5};
     public static Hit find(Frame frame,Mat template,Hit previous,long deadlineNanos){
@@ -80,44 +127,66 @@ public final class VisionMatcher {
     private static boolean expired(long deadline){return Thread.currentThread().isInterrupted()||System.nanoTime()>deadline;}
     private static Hit search(Frame f,Mat original,double scale,Hit around,long deadline){
         int w=(int)Math.round(original.cols()*f.factor*scale),h=(int)Math.round(original.rows()*f.factor*scale);
+        if(f.cancelled.getAsBoolean()||expired(deadline))return null;
+        // Very small symbols retain the original full-resolution path. Never shrink them away.
+        if(!f.hybrid||around!=null||f.width<=360||Math.min(w,h)<20){f.directSearches++;return searchDirect(f,original,scale,around,deadline,null,-1);}
+        if(w>f.width||h>f.height)return null;
+        // One-pixel retained strokes disappear under area downsampling; keep exhaustive resolution.
+        if(f.cache.get(original,w,h,scale*f.factor<1).thin){f.directSearches++;return searchDirect(f,original,scale,around,deadline,null,-1);}
+        if(f.coarse==null)f.coarse=new Frame(new Mat(f.original,new Rect(0,0,f.originalW,f.originalH)),f.width/2,f.baseAccuracy,f.areas,f.cache);
+        Frame c=f.coarse;c.cancelled=f.cancelled;c.searchArea=f.searchArea;
+        int cw=(int)Math.round(original.cols()*c.factor*scale),ch=(int)Math.round(original.rows()*c.factor*scale);
+        if(cw<8||ch<8||cw>c.width||ch>c.height||!c.cache.get(original,cw,ch,scale*c.factor<1).usable){f.directSearches++;return searchDirect(f,original,scale,around,deadline,null,-1);}
+        List<Hit> candidates=new ArrayList<>();f.proposalSearches++;
+        searchDirect(c,original,scale,null,deadline,candidates,-1);
+        // Crowded/ambiguous screens keep the exhaustive path instead of silently dropping matches.
+        if(candidates.size()>=24&&candidates.get(23).score>=85){f.directSearches++;return searchDirect(f,original,scale,around,deadline,null,-1);}
+        Hit best=null;int radius=(int)Math.ceil(3*f.factor/c.factor)+2;
+        for(Hit candidate:candidates){
+            if(f.cancelled.getAsBoolean()||expired(deadline))break;f.refinementSearches++;
+            Hit h1=searchDirect(f,original,scale,candidate,deadline,null,radius);
+            if(h1!=null&&(best==null||h1.score>best.score))best=h1;
+            if(best!=null&&best.score==100)break;
+        }
+        return best;
+    }
+    private static Hit searchDirect(Frame f,Mat original,double scale,Hit around,long deadline,List<Hit> proposals,int radius){
+        int w=(int)Math.round(original.cols()*f.factor*scale),h=(int)Math.round(original.rows()*f.factor*scale);
         if(f.cancelled.getAsBoolean()||w<8||h<8||w>f.width||h>f.height)return null;
         int left=f.searchArea==null?0:(int)Math.ceil(f.searchArea.left*f.width),top=f.searchArea==null?0:(int)Math.ceil(f.searchArea.top*f.height),right=f.searchArea==null?f.width:(int)Math.floor(f.searchArea.right*f.width),bottom=f.searchArea==null?f.height:(int)Math.floor(f.searchArea.bottom*f.height);
-        if(around!=null){int ax=(int)Math.round(around.x*f.factor),ay=(int)Math.round(around.y*f.factor);int margin=Math.max(12,(int)Math.round(36*f.factor));left=Math.max(left,ax-margin);top=Math.max(top,ay-margin);right=Math.min(right,ax+w+margin);bottom=Math.min(bottom,ay+h+margin);}
+        if(around!=null){int ax=(int)Math.round(around.x*f.factor),ay=(int)Math.round(around.y*f.factor);int margin=radius>=0?radius:Math.max(12,(int)Math.round(36*f.factor));left=Math.max(left,ax-margin);top=Math.max(top,ay-margin);right=Math.min(right,ax+w+margin);bottom=Math.min(bottom,ay+h+margin);}
         if(right-left<w||bottom-top<h)return null;
-        Mat color=new Mat(),gray=new Mat(),alpha=new Mat(),result=new Mat(),view=f.gray.submat(top,bottom,left,right);
-        MatOfDouble mean=new MatOfDouble(),std=new MatOfDouble();
+        Prepared prepared=f.cache.get(original,w,h,scale*f.factor<1);if(!prepared.usable)return null;
+        Mat gray=prepared.gray,alpha=prepared.alpha,result=new Mat(),view=f.gray.submat(top,bottom,left,right);
+        boolean transparent=prepared.transparent;
         try{
-            Imgproc.resize(original,color,new Size(w,h),0,0,scale*f.factor<1?Imgproc.INTER_AREA:Imgproc.INTER_LINEAR);Imgproc.cvtColor(color,gray,Imgproc.COLOR_RGBA2GRAY);Core.extractChannel(color,alpha,3);Imgproc.threshold(alpha,alpha,127,255,Imgproc.THRESH_BINARY);
-            Core.meanStdDev(gray,mean,std,alpha);if(std.toArray().length==0||Core.countNonZero(alpha)<16)return null;
-            boolean transparent=Core.countNonZero(alpha)<w*h;
             if(transparent){
-                // Candidate generation follows the retained silhouette, not the erased scenery.
-                Mat intensity=gray.clone(),colorResult=new Mat(),intensityView=f.gray.submat(top,bottom,left,right),shape=new Mat(),inside=new Mat(),internal=new Mat(),kernel=Imgproc.getStructuringElement(Imgproc.MORPH_RECT,new Size(3,3));
-                try{Imgproc.Canny(alpha,shape,50,120);Imgproc.erode(alpha,inside,kernel);Imgproc.Canny(gray,internal,50,120);Core.bitwise_and(internal,inside,internal);Core.bitwise_or(shape,internal,gray);
-                    if(Core.countNonZero(gray)<4)return null;
+                Mat colorResult=new Mat(),intensityView=f.gray.submat(top,bottom,left,right);
+                try{
                     view.release();view=f.edges.submat(top,bottom,left,right);
-                    Imgproc.matchTemplate(view,gray,result,Imgproc.TM_CCORR);Core.multiply(result,new Scalar(1.0/(Core.countNonZero(gray)*255.0*255.0)),result);
+                    Imgproc.matchTemplate(view,prepared.outline,result,Imgproc.TM_CCORR);Core.multiply(result,new Scalar(1.0/(prepared.edgeCount*255.0*255.0)),result);
                     Core.patchNaNs(result,0);
-                    Imgproc.matchTemplate(intensityView,intensity,colorResult,Imgproc.TM_SQDIFF,alpha);
-                    Core.max(colorResult,new Scalar(0),colorResult);Core.multiply(colorResult,new Scalar(1.0/(Core.countNonZero(alpha)*255.0*255.0)),colorResult);Core.sqrt(colorResult,colorResult);Core.multiply(colorResult,new Scalar(-1),colorResult);Core.add(colorResult,new Scalar(1),colorResult);
+                    Imgproc.matchTemplate(intensityView,gray,colorResult,Imgproc.TM_SQDIFF,alpha);
+                    Core.max(colorResult,new Scalar(0),colorResult);Core.multiply(colorResult,new Scalar(1.0/(prepared.kept*255.0*255.0)),colorResult);Core.sqrt(colorResult,colorResult);Core.multiply(colorResult,new Scalar(-1),colorResult);Core.add(colorResult,new Scalar(1),colorResult);
                     Core.addWeighted(result,.35,colorResult,.65,0,result);
-                }finally{intensity.release();colorResult.release();intensityView.release();shape.release();inside.release();internal.release();kernel.release();}
-            }else {if(std.toArray()[0]<3)return null;Imgproc.matchTemplate(view,gray,result,Imgproc.TM_CCOEFF_NORMED);}
-            f.maskCandidates(result,left,top,w,h);Core.patchNaNs(result,0);byte[] target=new byte[w*h*4];color.get(0,0,target);Hit best=null;
-            for(int peak=0;peak<20&&!f.cancelled.getAsBoolean()&&!expired(deadline);peak++){
-                Core.MinMaxLocResult mm=Core.minMaxLoc(result);if(Double.isFinite(mm.maxVal)&&mm.maxVal<.55)break;
+                }finally{colorResult.release();intensityView.release();}
+            }else Imgproc.matchTemplate(view,gray,result,Imgproc.TM_CCOEFF_NORMED);
+            f.maskCandidates(result,left,top,w,h);Core.patchNaNs(result,0);byte[] target=prepared.pixels;Hit best=null;
+            for(int peak=0;peak<(proposals==null?20:24)&&!f.cancelled.getAsBoolean()&&!expired(deadline);peak++){
+                Core.MinMaxLocResult mm=Core.minMaxLoc(result);if(Double.isFinite(mm.maxVal)&&mm.maxVal<(proposals==null?.55:.40))break;
                 int px=(int)mm.maxLoc.x,py=(int)mm.maxLoc.y,x=left+px,y=top+py;
                 Imgproc.rectangle(result,new Point(Math.max(0,px-w/4),Math.max(0,py-h/4)),new Point(Math.min(result.cols()-1,px+w/4),Math.min(result.rows()-1,py+h/4)),new Scalar(-2),-1);
                 if(!Double.isFinite(mm.maxVal)||!f.allowed(x,y,w,h))continue;
+                if(proposals!=null){proposals.add(new Hit((int)Math.round(x/f.factor),(int)Math.round(y/f.factor),(int)Math.round(w/f.factor),(int)Math.round(h/f.factor),mm.maxVal*100,0));continue;}
                 int required=f.accuracy(x,y,w,h);if(required<0)continue;
                 if(required==100){Hit exact=exact(f,original,x,y,w,h);if(exact!=null)return exact;f.observe(verify(f.pixels,f.width,target,w,h,x,y),100,true);continue;}
-                double score=transparent?verifyMasked(f,target,w,h,x,y,gray):verify(f.pixels,f.width,target,w,h,x,y);f.observe(score,required,false);
+                double score=transparent?verifyMasked(f,target,w,h,x,y,prepared.outline):verify(f.pixels,f.width,target,w,h,x,y);f.observe(score,required,false);
                 if(score+1e-6<required)continue;
                 Hit hit=new Hit((int)Math.round(x/f.factor),(int)Math.round(y/f.factor),(int)Math.round(w/f.factor),(int)Math.round(h/f.factor),score,required);
                 if(f.originalAllowed(hit.x,hit.y,hit.width,hit.height)&&(best==null||hit.score>best.score))best=hit;
             }
             return best;
-        }finally{color.release();gray.release();alpha.release();result.release();view.release();mean.release();std.release();}
+        }finally{result.release();view.release();}
     }
     private static int u(byte b){return b&255;}
     private static double lum(byte[] p,int i){return .299*u(p[i])+.587*u(p[i+1])+.114*u(p[i+2]);}

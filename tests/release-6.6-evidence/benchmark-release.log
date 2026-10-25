@@ -1,0 +1,4 @@
+legacy opaque 51 targets, median=1036ms, runs=[984, 996, 1036, 1064, 1127], target51=6/6, matchMask=4000000000000
+legacy masked tiny 51 targets, median=4443ms, runs=[4287, 4348, 4443, 4486, 4513], target51=6/6, matchMask=4000040000429
+hybrid opaque 51 targets, median=362ms, runs=[350, 352, 362, 366, 384], target51=6/6, matchMask=4000000000000
+hybrid masked tiny 51 targets, median=1625ms, runs=[1537, 1609, 1625, 1650, 1655], target51=6/6, matchMask=4000040000429
