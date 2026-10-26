@@ -1,3 +1,7 @@
+# Current release: AutoBash 6.9
+
+See [AUTOBASH_6.9.md](AUTOBASH_6.9.md) for Quick save destinations, General markers, Timeline sequences and validation limits.
+
 # Current release: AutoBash 6.8
 
 See [AUTOBASH_6.8.md](AUTOBASH_6.8.md) for action collections, strongest-match selection, sharing compatibility and validation limitations.
