@@ -1,3 +1,7 @@
+# Current release: AutoBash 6.8
+
+See [AUTOBASH_6.8.md](AUTOBASH_6.8.md) for action collections, strongest-match selection, sharing compatibility and validation limitations.
+
 # AutoBash 6.7 validation
 
 60 Android tests passed. Pure-Java and native suites passed. Lint: 0 errors, 70 warnings. Native UI renders inspected. Same package and signer as 6.6. Physical-phone file-provider/capture behavior remains unverified. See AUTOBASH_6.7.md and tests/release-6.7-evidence.

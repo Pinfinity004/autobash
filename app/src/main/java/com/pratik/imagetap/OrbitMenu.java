@@ -3,7 +3,7 @@ import android.content.Context;import android.graphics.*;import android.view.*;i
 final class OrbitMenu extends FrameLayout {
  final BrainView brain;final LinearLayout[] destinations=new LinearLayout[4];private boolean open;private final Paint paint=new Paint(3);private final Consumer<Boolean> state;
  OrbitMenu(Context c,boolean expanded,IntConsumer navigate,Runnable presets,Consumer<Boolean> state){super(c);this.state=state;setWillNotDraw(false);setClipChildren(false);
-  String[] titles={"Images","Regions","Presets","Settings"},icons={"images","studio","presets","settings"};
+  String[] titles={"Actions","Regions","Presets","Settings"},icons={"images","studio","presets","settings"};
   for(int i=0;i<4;i++){final int n=i;LinearLayout node=Ui.column(c);node.setGravity(Gravity.CENTER);node.setBackground(Ui.shape(c,Ui.SURFACE,Ui.LINE,22));node.setPadding(0,Ui.dp(c,8),0,Ui.dp(c,8));node.addView(new Ui.Glyph(c,icons[i],Ui.CREAM),new LinearLayout.LayoutParams(Ui.dp(c,21),Ui.dp(c,21)));TextView label=Ui.label(c,titles[i],11,Ui.TEXT);label.setGravity(Gravity.CENTER);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=Ui.dp(c,5);node.addView(label,lp);node.setFocusable(true);node.setContentDescription("Open "+titles[i]);node.setOnClickListener(v->{if(n==2)presets.run();else navigate.accept(n==0?1:n==1?2:3);});destinations[i]=node;addView(node,new FrameLayout.LayoutParams(Ui.dp(c,76),Ui.dp(c,66)));}
   brain=new BrainView(c,true);brain.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);brain.setFocusable(true);brain.setOnClickListener(v->{performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);setOpen(!open,true);});addView(brain,new FrameLayout.LayoutParams(Ui.dp(c,108),Ui.dp(c,108)));setOpen(expanded,false);
  }

@@ -3,11 +3,11 @@ import android.content.*;import java.io.*;import java.nio.file.Files;import java
 /** Three persistent working collections. Copies commit by one preferences pointer swap. */
 final class PresetStore {
  static final int COUNT=3;
- static SharedPreferences prefs(Context c){return c.getSharedPreferences("presets",0);}
+ static SharedPreferences prefs(Context c){return c.getSharedPreferences(ActionType.selected(c)==ActionType.TAP?"presets":"presets-"+ActionType.selected(c).id,0);}
  static void check(int slot){if(slot<0||slot>=COUNT)throw new IllegalArgumentException("Invalid preset slot");}
  static int active(Context c){return Math.max(0,Math.min(2,prefs(c).getInt("active",0)));}
  static String name(Context c,int slot){check(slot);return prefs(c).getString("name"+slot,"Preset "+(slot+1));}
- static File folder(Context c,int slot){check(slot);String path=prefs(c).getString("dir"+slot,slot==0?"targets":"preset-"+slot);File f=new File(c.getFilesDir(),path);if(!f.isDirectory()&&!f.mkdirs())throw new IllegalStateException("Cannot open preset");return f;}
+ static File folder(Context c,int slot){check(slot);String path=prefs(c).getString("dir"+slot,ActionType.selected(c)==ActionType.TAP?(slot==0?"targets":"preset-"+slot):"action-"+ActionType.selected(c).id+"-preset-"+slot);File f=new File(c.getFilesDir(),path);if(!f.isDirectory()&&!f.mkdirs())throw new IllegalStateException("Cannot open preset");return f;}
  static void open(Context c,int slot){check(slot);if(!prefs(c).edit().putInt("active",slot).commit())throw new IllegalStateException("Could not switch preset");}
  static void rename(Context c,int slot,String name){check(slot);name=name.trim();if(name.isEmpty())throw new IllegalArgumentException("Enter a name");if(!prefs(c).edit().putString("name"+slot,name).commit())throw new IllegalStateException("Could not save name");}
  static List<File> files(File folder){File[] a=folder.listFiles((d,n)->n.endsWith(".png"));List<File> out=new ArrayList<>();if(a!=null)Collections.addAll(out,a);out.sort(Comparator.comparing(File::getName));return out;}

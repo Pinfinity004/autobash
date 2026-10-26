@@ -19,6 +19,8 @@ final class TargetStore {
 
     }
     static List<File> activeFiles(Context c){List<File> files=files(c);files.removeIf(f->!TargetOptions.load(c,f).enabled);return files;}
+    static List<File> allActiveFiles(Context c){List<File> out=new ArrayList<>();for(ActionType a:ActionType.values())out.addAll(activeFiles(ActionType.scope(c,a)));return out;}
+    static ActionType actionOf(Context c,File file){for(ActionType a:ActionType.values()){Context scope=ActionType.scope(c,a);if(folder(scope).equals(file.getParentFile()))return a;}return ActionType.TAP;}
     static Bitmap thumbnail(File f) {
         BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeFile(f.getAbsolutePath(),o);
         o.inSampleSize=1;while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>180)o.inSampleSize*=2;

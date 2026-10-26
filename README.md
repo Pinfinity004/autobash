@@ -1,3 +1,7 @@
+# Current release: AutoBash 6.8
+
+See [AUTOBASH_6.8.md](AUTOBASH_6.8.md) for action collections, strongest-match selection, sharing compatibility and validation limitations.
+
 # Current release: AutoBash 6.7
 
 See AUTOBASH_6.7.md for the six new features, preset sharing, installation, and validation. Earlier release documentation below is retained for history.

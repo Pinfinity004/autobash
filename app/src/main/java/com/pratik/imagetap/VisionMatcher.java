@@ -107,12 +107,12 @@ public final class VisionMatcher {
     }
     public static Hit findExpected(Frame frame,Mat template,Hit previous,double scale,RegionRules.Region area){
         if(frame.cancelled.getAsBoolean()||!Double.isFinite(scale)||scale<=0)return null;frame.searchArea=area;
-        try{if(previous!=null){Hit tracked=search(frame,template,previous.width/(double)template.cols(),previous,Long.MAX_VALUE);if(tracked!=null)return tracked;}return search(frame,template,scale,null,Long.MAX_VALUE);}finally{frame.searchArea=null;}
+        try{return search(frame,template,scale,null,Long.MAX_VALUE);}finally{frame.searchArea=null;}
     }
     private static Hit findScaled(Frame frame,Mat template,Hit previous,long deadlineNanos,double baseScale){
         if(frame.cancelled.getAsBoolean()||template.empty()||template.channels()!=4)return null;
         Hit best=null;
-        if(previous!=null){double scale=previous.width/(double)template.cols();best=search(frame,template,scale,previous,deadlineNanos);if(best!=null)return best;}
+        // A previous location must not hide a stronger match elsewhere.
         double bestScale=baseScale;
         for(double multiplier:SCALES){double scale=baseScale*multiplier;
             if(frame.cancelled.getAsBoolean()||expired(deadlineNanos))break;Hit h=search(frame,template,scale,null,deadlineNanos);
