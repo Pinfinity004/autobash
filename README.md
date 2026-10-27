@@ -1,3 +1,7 @@
+# AutoBash 7.1
+
+Fair rotating/interleaved scan scheduling and persistent drag-to-reorder target grids. See [AUTOBASH_7.1.md](AUTOBASH_7.1.md) for changes and verification.
+
 # AutoBash 7.0
 
 Parallel recognition with Balanced/Fast modes, exact-file search consolidation, persistent worker caches and recent-location checks. See AUTOBASH_7.0.md for setup, benchmark methodology and limits.

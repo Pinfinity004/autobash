@@ -7,9 +7,7 @@ import java.util.*;
 final class TargetStore {
     static File folder(Context c) { return PresetStore.folder(c,PresetStore.active(c)); }
     static List<File> files(Context c) {
-        File[] a=folder(c).listFiles((d,n)->n.endsWith(".png"));
-        List<File> out=new ArrayList<>(); if(a!=null) Collections.addAll(out,a);
-        out.sort(Comparator.comparing(File::getName)); return out;
+        return PresetStore.files(folder(c));
     }
     static File save(Context c, Bitmap b) throws IOException {
         if(files(c).size()>=500) throw new IOException("Maximum 500 targets. Delete one first.");

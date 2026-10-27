@@ -22,13 +22,17 @@ final class ScanEngine implements AutoCloseable {
   public void close(){executor.shutdown();cache.close();for(Mat m:images.values())m.release();images.clear();}
  }
  private final Lane[] lanes;
+ private long scanTurn;
  ScanEngine(int count){lanes=new Lane[Math.max(1,Math.min(4,count))];for(int i=0;i<lanes.length;i++)lanes[i]=new Lane();}
  int workers(){return lanes.length;}
  Result scan(Mat original,List<Job> jobs,int accuracy,List<RegionRules.Region> regions,boolean hybrid,boolean alternate,BooleanSupplier cancelled,IntConsumer progress){
   long started=System.nanoTime();VisionMatcher.Hit[] hits=new VisionMatcher.Hit[jobs.size()];boolean[] checked=new boolean[jobs.size()];
-  LinkedHashMap<String,List<Integer>> groups=new LinkedHashMap<>();for(int i=0;i<jobs.size();i++)groups.computeIfAbsent(jobs.get(i).group(),k->new ArrayList<>()).add(i);
+  Map<String,List<Integer>> groups=new TreeMap<>();for(int i=0;i<jobs.size();i++)groups.computeIfAbsent(jobs.get(i).group(),k->new ArrayList<>()).add(i);
   List<List<List<Integer>>> assignments=new ArrayList<>();for(int i=0;i<lanes.length;i++)assignments.add(new ArrayList<>());
   for(Map.Entry<String,List<Integer>> e:groups.entrySet())assignments.get(Math.floorMod(e.getKey().hashCode(),lanes.length)).add(e.getValue());
+  // Stable content order preserves cache ownership and decouples scan priority from the grid.
+  // Interleave distant entries, then rotate the starting position every pulse (including cancelled scans).
+  long turn=scanTurn++;for(List<List<Integer>> batch:assignments){List<List<Integer>> ordered=new ArrayList<>(batch);int size=batch.size();if(size<2)continue;int stride=size/2+1;while(gcd(stride,size)!=1)stride++;int offset=(int)Math.floorMod(turn,size);for(int i=0;i<size;i++)batch.set(i,ordered.get((offset+i*stride)%size));}
   java.util.concurrent.atomic.AtomicInteger done=new java.util.concurrent.atomic.AtomicInteger();List<Future<String>> tasks=new ArrayList<>();
   for(int n=0;n<lanes.length;n++){final Lane lane=lanes[n];final List<List<Integer>> batch=assignments.get(n);if(batch.isEmpty())continue;
    tasks.add(lane.executor.submit(()->{
@@ -52,5 +56,6 @@ final class ScanEngine implements AutoCloseable {
   if(interrupted)Thread.currentThread().interrupt();if(failure!=null)throw failure;
   return new Result(hits,checked,groups.size(),tasks.size(),(System.nanoTime()-started)/1000000,diagnostic);
  }
+ static int gcd(int a,int b){while(b!=0){int next=a%b;a=b;b=next;}return a;}
  public void close(){for(Lane lane:lanes)lane.close();}
 }
