@@ -1,3 +1,7 @@
+# AutoBash 7.2
+
+Session recovery without resetting the action count, timed-plan progress, or floating controls. See [AUTOBASH_7.2.md](AUTOBASH_7.2.md).
+
 # AutoBash 7.1
 
 Fair rotating/interleaved scan scheduling and persistent drag-to-reorder target grids. See [AUTOBASH_7.1.md](AUTOBASH_7.1.md) for changes and verification.
