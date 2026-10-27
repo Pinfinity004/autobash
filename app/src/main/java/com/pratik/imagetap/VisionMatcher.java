@@ -124,6 +124,13 @@ public final class VisionMatcher {
         }
         return best;
     }
+    /** Recheck a known candidate near its previous position; never runs a full-screen search. */
+    public static Hit recheck(Frame frame,Mat template,Hit previous,RegionRules.Region area,long deadline){
+        if(previous==null||frame.cancelled.getAsBoolean()||expired(deadline))return null;
+        frame.searchArea=area;
+        try{return searchDirect(frame,template,previous.width/(double)template.cols(),previous,deadline,null,Math.max(2,(int)Math.ceil(12*frame.factor)));}
+        finally{frame.searchArea=null;}
+    }
     private static boolean expired(long deadline){return Thread.currentThread().isInterrupted()||System.nanoTime()>deadline;}
     private static Hit search(Frame f,Mat original,double scale,Hit around,long deadline){
         int w=(int)Math.round(original.cols()*f.factor*scale),h=(int)Math.round(original.rows()*f.factor*scale);

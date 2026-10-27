@@ -44,6 +44,12 @@ public class TapService extends AccessibilityService {
     private int attempt; private Runnable pendingCapture,watchdog;
     private Future<?> work;private final CaptureGate captureGate=new CaptureGate();
     private String coverage="";
+    private FreshCheck freshCheck;
+    private static final class FreshCheck {
+        final VisionMatcher.Hit[] hits;final int width,height;final double limit;final String regions;final boolean useRegions;final long stamp;
+        FreshCheck(VisionMatcher.Hit[] hits,int w,int h,double limit,String regions,boolean useRegions,long stamp){this.hits=hits.clone();width=w;height=h;this.limit=limit;this.regions=regions;this.useRegions=useRegions;this.stamp=stamp;}
+    }
+
     private final List<File> targets=new ArrayList<>(); private TargetSchedule schedule;
     private boolean[] latched; private int[] missing;
     @Override protected void onServiceConnected(){
@@ -57,7 +63,7 @@ public class TapService extends AccessibilityService {
     @Override public void onDestroy(){endLoop();try{worker.execute(()->{preparedCache.clear();for(Mat m:templateCache.values())m.release();templateCache.clear();tracking.clear();});}catch(RejectedExecutionException ignored){}worker.shutdown();if(instance==this)instance=null;super.onDestroy();}
     private void setStatus(String value){if(status!=null)status.setText(value);}
     private void tapState(String message){if(tapFeedback!=null)tapFeedback.setText(message);if(tapBadge!=null)tapBadge.setText(taps==1?"1 action":taps+" actions");}
-    private void resetConfirmation(){confirmCount=0;confirmations.clear();}
+    private void resetConfirmation(){freshCheck=null;confirmCount=0;confirmations.clear();}
     private boolean current(int token){return running&&generation==token;}
     private String screenWaitReason(){
         if(!((PowerManager)getSystemService(POWER_SERVICE)).isInteractive())return "Waiting • screen is off";
@@ -100,7 +106,7 @@ public class TapService extends AccessibilityService {
     private void endLoop(){
         if(pulseTick!=null)main.removeCallbacks(pulseTick);
         running=false;automation=null;timedTicket++;if(cancelMarker!=null)cancelMarker.run();generation++;attempt++;main.removeCallbacksAndMessages(null);pendingCapture=null;watchdog=null;
-        captureGate.reset();gesturePending=false;
+        captureGate.reset();gesturePending=false;freshCheck=null;
         if(marker!=null){try{wm.removeView(marker);}catch(RuntimeException ignored){}marker=null;}
         if(panel!=null){try{wm.removeView(panel);}catch(RuntimeException ignored){}panel=null;status=null;}
     }
@@ -146,7 +152,7 @@ public class TapService extends AccessibilityService {
         if(pause.paused()&&!quickRequested){showPaused();return;}
         if(nerve!=null)nerve.setActive(true);
         if(pendingCapture!=null)main.removeCallbacks(pendingCapture);
-        settings();long wait=Math.max(minimumWait,Math.max(0,lastCapture+Math.max(captureFloorMs,quickRequested?350:pulseMs)-SystemClock.elapsedRealtime()));
+        settings();long wait=Math.max(minimumWait,Math.max(0,lastCapture+Math.max(captureFloorMs,(quickRequested||freshCheck!=null)?350:pulseMs)-SystemClock.elapsedRealtime()));
         if(pulseTick!=null)main.removeCallbacks(pulseTick);
         if(pulseProgress!=null){pulseProgress.setIndeterminate(false);pulseProgress.setProgress(0);final long starts=SystemClock.elapsedRealtime(),duration=wait;
             pulseTick=new Runnable(){public void run(){if(!current(token)||pulseProgress==null)return;long elapsed=SystemClock.elapsedRealtime()-starts,remaining=Math.max(0,duration-elapsed);pulseProgress.setProgress(duration==0?1000:(int)Math.min(1000,elapsed*1000/duration));if(pulseLabel!=null)pulseLabel.setText(String.format(java.util.Locale.US,"Next scan · %.1f s",remaining/1000.0));if(remaining>0)main.postDelayed(this,100);}};pulseTick.run();}
@@ -235,6 +241,11 @@ public class TapService extends AccessibilityService {
     }
     private void analyze(Bitmap screen,int token,long capturedAt){
         if(!CaptureGate.fresh(SystemClock.uptimeMillis(),capturedAt)){screen.recycle();setStatus("Old screenshot • retrying");next(token);return;}int originalW=screen.getWidth(),originalH=screen.getHeight();
+        FreshCheck pending=freshCheck;freshCheck=null;
+        if(pending!=null&&pending.width==originalW&&pending.height==originalH&&pending.hits.length==targets.size()&&Double.compare(pending.limit,maxError)==0&&pending.regions.equals(regionJson)&&pending.useRegions==useRegions){
+            if(capturedAt<=pending.stamp){freshCheck=pending;screen.recycle();tapState("Waiting for a newer screenshot · retrying");next(token,350);return;}
+            revalidate(screen,token,capturedAt,pending);return;
+        }
         File[] files=targets.toArray(new File[0]);TargetOptions[] options=new TargetOptions[files.length];for(int i=0;i<files.length;i++)options[i]=TargetOptions.load(this,files[i]);
         final double limit=maxError;final String scannedRegions=regionJson;final boolean scannedUseRegions=useRegions;
         final boolean hybrid=prefs.getBoolean("hybridSearch",true);
@@ -273,9 +284,48 @@ public class TapService extends AccessibilityService {
             }catch(RuntimeException e){if(!screen.isRecycled())screen.recycle();main.post(()->{if(current(token)){setStatus("Recognition error • retrying");next(token,1000);}});}
         });
     }
+    private void queueFreshCheck(VisionMatcher.Hit[] hits,int width,int height,double limit,String regions,boolean use,long stamp){
+        freshCheck=new FreshCheck(hits,width,height,limit,regions,use,stamp);
+        // The slow discovery frame remains evidence, never permission to dispatch.
+        for(int i=0;i<hits.length;i++)if(hits[i]!=null){VisionMatcher.Hit h=hits[i];confirmations.observe(i,Math.round(h.x+h.width/2f),Math.round(h.y+h.height/2f),stamp);}
+    }
+    private void revalidate(Bitmap screen,int token,long capturedAt,FreshCheck pending){
+        final File[] files=targets.toArray(new File[0]);final List<RegionRules.Region> areas=scanAreas(pending.width,pending.height);
+        final int accuracy=TapTiming.similarity(prefs.getInt("similarity",96));
+        setStatus("Verifying candidates on a fresh screenshot…");
+        work=worker.submit(()->{
+            try{
+                Mat pixels;try{pixels=bitmapMat(screen);}finally{screen.recycle();}
+                VisionMatcher.Hit[] verified=new VisionMatcher.Hit[files.length];boolean[] checked=new boolean[files.length];boolean complete=true;
+                try(VisionMatcher.Frame frame=new VisionMatcher.Frame(pixels,720,accuracy,areas,preparedCache)){
+                    frame.cancelled=()->!current(token);VisionMatcher.Frame fine=null;
+                    try{
+                        long deadline=System.nanoTime()+1200000000L;
+                        for(int i=0;i<files.length;i++)if(pending.hits[i]!=null){
+                            if(!current(token))return;
+                            if(System.nanoTime()>deadline){complete=false;break;}
+                            Mat target=template(files[i]);checked[i]=true;if(target==null)continue;
+                            VisionMatcher.Hit old=pending.hits[i];VisionMatcher.Frame chosen=frame;
+                            if(Math.min(old.width,old.height)*frame.factor<24){if(fine==null){fine=new VisionMatcher.Frame(frame.original.clone(),pending.width,accuracy,areas,preparedCache);fine.cancelled=frame.cancelled;}chosen=fine;}
+                            verified[i]=VisionMatcher.recheck(chosen,target,old,TargetOptions.load(this,files[i]).area,deadline);
+                        }
+                    }finally{if(fine!=null)fine.close();}
+                }
+                final boolean finished=complete;
+                main.post(()->{
+                    if(!current(token))return;
+                    if(!finished||!CaptureGate.fresh(SystemClock.uptimeMillis(),capturedAt)){
+                        resetConfirmation();tapState("Verification timed out · restarting scan");next(token,350);return;
+                    }
+                    coverage="Fresh verification · "+(SystemClock.uptimeMillis()-capturedAt)+" ms";if(scanStats!=null)scanStats.setText(coverage);
+                    finish(verified,checked,pending.width,pending.height,token,pending.limit,pending.regions,pending.useRegions,"",capturedAt,true);
+                });
+            }catch(RuntimeException e){if(!screen.isRecycled())screen.recycle();main.post(()->{if(current(token)){resetConfirmation();tapState("Verification unavailable · retrying");next(token,500);}});}
+        });
+    }
     private void finish(VisionMatcher.Hit[] hits,boolean[] checked,int width,int height,int token,double scannedLimit,String scannedRegions,boolean scannedUseRegions,String diagnostic,long capturedAt,boolean reschedule){
         if(!current(token))return;settings();
-        if(pause.paused()){tapState("Paused · action blocked");if(reschedule)next(token);return;}if(editorOpen){tapState("Editor open · action blocked");if(reschedule)next(token,500);return;}if(!CaptureGate.fresh(SystemClock.uptimeMillis(),capturedAt)){recheckId=confirmId;tapState("Old frame · fresh check required");if(reschedule)next(token);return;}
+        if(pause.paused()){tapState("Paused · action blocked");if(reschedule)next(token);return;}if(editorOpen){tapState("Editor open · action blocked");if(reschedule)next(token,500);return;}
         if(Double.compare(maxError,scannedLimit)!=0||!regionJson.equals(scannedRegions)||useRegions!=scannedUseRegions){resetConfirmation();confirmId=-1;if(reschedule)next(token);return;}
         String wait=screenWaitReason();if(wait!=null){resetConfirmation();setStatus(wait);next(token,1000);return;}
         android.util.DisplayMetrics dm=new android.util.DisplayMetrics();wm.getDefaultDisplay().getRealMetrics(dm);
@@ -287,6 +337,10 @@ public class TapService extends AccessibilityService {
             else{missing[i]=0;if((repeat||!latched[i])&&(best==null||hits[i].score>best.score)){chosen=i;best=hits[i];}}
         }
         if(best==null){tapState(repeat?"No eligible target":"Already acted · Repeat visible targets off");if(reschedule)next(token);return;}
+        if(!CaptureGate.fresh(SystemClock.uptimeMillis(),capturedAt)){
+            queueFreshCheck(hits,width,height,scannedLimit,scannedRegions,scannedUseRegions,capturedAt);
+            tapState("Old frame · rechecking candidates now");if(reschedule)next(token,0);return;
+        }
         final ActionType action=chosen<targets.size()?TargetStore.actionOf(this,targets.get(chosen)):ActionType.TAP;
         int x=Math.round(best.x+best.width/2f),y=Math.round(best.y+best.height/2f);
         focus(new Rect(best.x,best.y,best.x+best.width,best.y+best.height),actual?action.label+" · "+Math.round(best.score)+"%":"Preview · "+Math.round(best.score)+"%");

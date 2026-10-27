@@ -1,3 +1,7 @@
+# AutoBash 6.11
+
+Fix for full scans repeatedly expiring: retain proposals, capture a fresh screen, and reverify locally before dispatch. See AUTOBASH_6.11.md.
+
 # AutoBash 6.10
 
 Interface refinement: bundled typography, grouped settings, navigation drawer, consistent spacing and scalable action tiles. See AUTOBASH_6.10.md for design rationale and validation.
