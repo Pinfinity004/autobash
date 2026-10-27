@@ -1,3 +1,7 @@
+# AutoBash 6.10
+
+Interface refinement: bundled typography, grouped settings, navigation drawer, consistent spacing and scalable action tiles. See AUTOBASH_6.10.md for design rationale and validation.
+
 # Current release: AutoBash 6.9
 
 See [AUTOBASH_6.9.md](AUTOBASH_6.9.md) for Quick save destinations, General markers, Timeline sequences and validation limits.
