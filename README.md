@@ -1,3 +1,7 @@
+# AutoBash 7.3
+
+Dedicated Auto Tap with 1–20 movable targets, Fastest timing, Play/Pause/Stop, three saved layouts and an on-device received-tap test. See [release notes](AUTOBASH_7.3.md).
+
 # AutoBash 7.2
 
 Session recovery without resetting the action count, timed-plan progress, or floating controls. See [AUTOBASH_7.2.md](AUTOBASH_7.2.md).

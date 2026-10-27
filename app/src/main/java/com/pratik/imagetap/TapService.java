@@ -17,6 +17,15 @@ import org.opencv.core.Core;
 
 public class TapService extends AccessibilityService {
     public static TapService instance;
+    private AutoTapOverlay autoTap;long autoTapBusyUntil;private long autoTapLease;
+    long beginAutoTapStroke(int hold){autoTapBusyUntil=SystemClock.uptimeMillis()+hold+2500;return ++autoTapLease;}
+    void endAutoTapStroke(long lease){if(lease==autoTapLease)autoTapBusyUntil=0;}
+    public boolean openAutoTap(boolean recovering){if(autoTap!=null)return true;boolean finishing=gesturePending;stopSession("Opening Auto Tap");if(finishing)autoTapBusyUntil=SystemClock.uptimeMillis()+1100;try{autoTap=new AutoTapOverlay(this,recovering);return true;}catch(RuntimeException e){Toast.makeText(this,"Auto Tap could not open: "+e.getMessage(),Toast.LENGTH_LONG).show();return false;}}
+    public void closeAutoTap(boolean preserve){if(autoTap!=null){AutoTapOverlay old=autoTap;autoTap=null;old.close(preserve);}}
+    public void pauseAutoTap(String reason){if(autoTap!=null)autoTap.runner.pause(reason);}
+    public void reloadAutoTap(){if(autoTap!=null)autoTap.reload();}
+    void autoTapDialog(android.app.Dialog dialog){if(autoTap!=null)autoTap.dialogs.add(dialog);}
+
     private final Handler main=new Handler(Looper.getMainLooper());
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private WindowManager wm; private LinearLayout panel; private TextView status,tapFeedback,tapBadge,scanStats;private NerveStrip nerve;
@@ -68,15 +77,15 @@ public class TapService extends AccessibilityService {
     private final List<File> targets=new ArrayList<>(); private TargetSchedule schedule;
     private boolean[] latched; private int[] missing;
     @Override protected void onServiceConnected(){
-        if(running){instance=this;return;} // A repeated connection is not a new user session.
+        if(running||autoTap!=null){instance=this;return;} // A repeated connection is not a new user session.
         instance=this;wm=(WindowManager)getSystemService(WINDOW_SERVICE);prefs=getSharedPreferences("config",0);
         try{System.loadLibrary("opencv_java4");Core.setNumThreads(1);visionReady=true;}catch(UnsatisfiedLinkError|RuntimeException e){visionReady=false;}
         // Resume only a session previously started by the user and not explicitly stopped.
-        if(prefs.getBoolean("sessionActive",false))startSession(true);
+        if(AutoTapStore.prefs(this).getBoolean("active",false))openAutoTap(true);else if(prefs.getBoolean("sessionActive",false))startSession(true);
     }
     @Override public void onAccessibilityEvent(AccessibilityEvent event){}
     @Override public void onInterrupt(){if(running){setStatus("Interrupted • retrying");next(generation,1000);}}
-    @Override public void onDestroy(){checkpoint(true);savePanelPosition();endLoop();try{worker.execute(()->{if(scanEngine!=null){scanEngine.close();scanEngine=null;}preparedCache.clear();for(Mat m:templateCache.values())m.release();templateCache.clear();tracking.clear();});}catch(RejectedExecutionException ignored){}worker.shutdown();if(instance==this)instance=null;super.onDestroy();}
+    @Override public void onDestroy(){closeAutoTap(true);checkpoint(true);savePanelPosition();endLoop();try{worker.execute(()->{if(scanEngine!=null){scanEngine.close();scanEngine=null;}preparedCache.clear();for(Mat m:templateCache.values())m.release();templateCache.clear();tracking.clear();});}catch(RejectedExecutionException ignored){}worker.shutdown();if(instance==this)instance=null;super.onDestroy();}
     private Set<String> latchedKeys(){Set<String> keys=new HashSet<>();if(latched!=null)for(int i=0;i<Math.min(latched.length,targetKeys.size());i++)if(latched[i])keys.add(targetKeys.get(i));return keys;}
     private boolean checkpoint(boolean durable){
         if(!running||prefs==null||(instance!=null&&instance!=this))return true;long now=SystemClock.elapsedRealtime();if(!durable&&now-lastCheckpoint<1000)return true;
@@ -89,6 +98,7 @@ public class TapService extends AccessibilityService {
     private void resetConfirmation(){freshCheck=null;confirmCount=0;confirmations.clear();}
     private boolean current(int token){return running&&generation==token;}
     private String screenWaitReason(){
+        if(SystemClock.uptimeMillis()<autoTapBusyUntil)return "Waiting · previous Auto Tap gesture is finishing";
         if(!((PowerManager)getSystemService(POWER_SERVICE)).isInteractive())return "Waiting • screen is off";
         if(((KeyguardManager)getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked())return "Waiting • screen is locked";
         return null;
@@ -105,6 +115,7 @@ public class TapService extends AccessibilityService {
     }
     public boolean startSession(){return startSession(false);}
     private boolean startSession(boolean recovering){
+        closeAutoTap(false);
         SessionCheckpoint saved=null;recoveryNotice="";recoveryNeedsReview=false;
         if(recovering)try{saved=SessionCheckpoint.decode(prefs.getString("sessionCheckpoint",""),SystemClock.elapsedRealtime());}catch(Exception e){recoveryNotice="Recovery unavailable · paused. Restart session to begin again.";}
         runMode=prefs.getString("runMode","recognition");if(!runMode.equals("general")&&!runMode.equals("timeline"))runMode="recognition";
@@ -124,6 +135,7 @@ public class TapService extends AccessibilityService {
         Set<String> retained=latchedKeys();loadTargets();for(int i=0;i<latched.length;i++)latched[i]=retained.contains(targetKeys.get(i));gesturePending=false;checkpoint(true);next(generation,350);
     }
     public void stopSession(String reason){
+        closeAutoTap(false);
         if(prefs==null)prefs=getSharedPreferences("config",0);
         savePanelPosition();prefs.edit().putBoolean("sessionActive",false).putBoolean("sessionPaused",false).remove("sessionCheckpoint").commit();pause.reset();quickRequested=false;endLoop();
     }
