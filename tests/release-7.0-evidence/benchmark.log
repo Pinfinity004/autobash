@@ -1,0 +1,7 @@
+Serial, 2 OpenCV threads: median 384 ms; range 374–443 ms
+Balanced, 2 workers: median 224 ms; range 217–280 ms
+Fast, 4 workers: median 115 ms; range 109–140 ms
+Balanced, recent exact locations: median 12 ms
+One visible target, Serial: median 177 ms
+One visible target, Balanced: median 96 ms
+One visible target, Fast: median 57 ms

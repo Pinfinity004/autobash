@@ -107,7 +107,18 @@ public final class VisionMatcher {
     }
     public static Hit findExpected(Frame frame,Mat template,Hit previous,double scale,RegionRules.Region area){
         if(frame.cancelled.getAsBoolean()||!Double.isFinite(scale)||scale<=0)return null;frame.searchArea=area;
-        try{return search(frame,template,scale,null,Long.MAX_VALUE);}finally{frame.searchArea=null;}
+        try{
+            Hit local=null;
+            if(previous!=null){local=searchDirect(frame,template,scale,previous,Long.MAX_VALUE,null,Math.max(2,(int)Math.ceil(12*frame.factor)));if(local!=null&&identicalRetainedPixels(frame,template,local))return new Hit(local.x,local.y,local.width,local.height,100,local.accuracy);}
+            Hit global=search(frame,template,scale,null,Long.MAX_VALUE);
+            return local!=null&&(global==null||local.score>global.score)?local:global;
+        }finally{frame.searchArea=null;}
+    }
+    private static boolean identicalRetainedPixels(Frame frame,Mat template,Hit hit){
+        if(hit.score<99.999||hit.x<0||hit.y<0||hit.x+hit.width>frame.originalW||hit.y+hit.height>frame.originalH)return false;
+        Prepared p=frame.cache.get(template,hit.width,hit.height,hit.width<template.cols());byte[] actual=frame.originalBytes();int kept=0;
+        for(int y=0;y<hit.height;y++)for(int x=0;x<hit.width;x++){int t=(y*hit.width+x)*4;if(u(p.pixels[t+3])<128)continue;kept++;int s=((hit.y+y)*frame.originalW+hit.x+x)*4;if(p.pixels[t]!=actual[s]||p.pixels[t+1]!=actual[s+1]||p.pixels[t+2]!=actual[s+2])return false;}
+        return kept>=16;
     }
     private static Hit findScaled(Frame frame,Mat template,Hit previous,long deadlineNanos,double baseScale){
         if(frame.cancelled.getAsBoolean()||template.empty()||template.channels()!=4)return null;

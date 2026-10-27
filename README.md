@@ -1,3 +1,7 @@
+# AutoBash 7.0
+
+Parallel recognition with Balanced/Fast modes, exact-file search consolidation, persistent worker caches and recent-location checks. See AUTOBASH_7.0.md for setup, benchmark methodology and limits.
+
 # AutoBash 6.11
 
 Fix for full scans repeatedly expiring: retain proposals, capture a fresh screen, and reverify locally before dispatch. See AUTOBASH_6.11.md.
