@@ -34,4 +34,8 @@ public class AutoTapUi73Test {
  @Test public void settingsChangedDuringPendingTapApplyAfterCompletion()throws Exception{
   AutoTapPlan p=new AutoTapPlan();p.points.get(0).x=.9f;p.points.get(0).y=.9f;AutoTapStore.save(c,p);s.openAutoTap(false);AutoTapOverlay o=overlay();o.toggle();Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(81));AutoTapPlan updated=AutoTapStore.load(c);updated.count(2);AutoTapStore.save(c,updated);s.reloadAutoTap();assertTrue(o.runner.pending);s.callback.onCompleted(s.gesture);assertEquals(2,o.plan.points.size());assertFalse(o.runner.playing);assertEquals(2,o.markers.size());
  }
+
+ @Test public void resizedControlsPreserveTargetsAndProgress()throws Exception{
+ c.getSharedPreferences("config",0).edit().putInt("advancedPopupSize",75).commit();s.openAutoTap(false);AutoTapOverlay o=overlay();int small=o.panelParams.width;o.runner.taps=42;float x=o.plan.points.get(0).x;c.getSharedPreferences("config",0).edit().putInt("advancedPopupSize",125).commit();s.applyLauncherPreference();assertTrue(o.panelParams.width>small);assertEquals(42,o.runner.taps);assertEquals(x,o.plan.points.get(0).x,0);AutoBashUiTest.save(o.panel,"resized-popup74",o.panelParams.width,o.panelParams.height);
+ }
 }
