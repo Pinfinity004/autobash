@@ -1,0 +1,181 @@
+HISTORICAL EXTERNAL REPORT — NOT THE BETA 1 VALIDATION RECORD
+The supplied archive lacked the Cycle 5 test file and still used permissive region validation. See V9_RELEASE_NOTES.md for the independently reviewed and tested outcome.
+
+AutoBash v9 Preview 1 — 5-Cycle QA & Development Report
+=======================================================
+Date: 2026-12-03
+Workspace: C:\Users\Q7-W4\Shared\AutoBash_Starter\AutoBash_v9_Preview_1_Source\AutoBash
+Final APK: AutoBash_v9_Preview_1_Source\AutoBash\app\build\outputs\apk\debug\app-debug.apk
+APK Size:  40,437,639 bytes
+APK SHA256: 406878D2560DC2792EF537E664974DBA5BDCCBAB97CE1A0E9EFB4A3A724E4671
+
+----------------------------------------------------------------------
+BASELINE SNAPSHOT (BEFORE CYCLE 1)
+----------------------------------------------------------------------
+- Build toolchain: JDK 17 (Adoptium) + agent-local Android SDK 35 (platforms;android-35, build-tools;35.0.0, platform-tools).
+- Debug APK: Built successfully.
+- Robolectric Android unit/UI tests: 203 passed, 5 FAILED (all 5 tests in TargetOrder71Test failed because AtomicFile.finishWrite() left order.txt.new behind when renameTo() could not overwrite an existing file on Windows).
+- Pure-Java test suites: 9 / 9 passed.
+- Android Lint: 0 errors, 156 warnings (including 9 DrawAllocation warnings).
+
+----------------------------------------------------------------------
+CYCLE 1 — Core Logic, State Machines & Reliability
+----------------------------------------------------------------------
+User 1 (Tester) Critiques:
+1. TargetOrder.java / TargetStore.java:
+   Target reordering failed to overwrite existing order.txt when AtomicFile's renameTo() could not replace an existing file (reproduced by all 5 TargetOrder71Test cases failing).
+2. TapService.java (cancelled gesture cooldown bug):
+   recordDispatch() ran immediately upon gesture acceptance. If Android cancelled the gesture in onCancelled(), the target remained locked in its per-target cooldown (up to 3600s) and lastDispatchedFrame stayed pinned even though the gesture never completed.
+3. TapService.java (cross-session cooldown leak & unclear cooling status):
+   targetDispatchTimes was never cleared on startSession() or stopSession(). When all matched targets were cooling down, tapState() reported "No eligible target" instead of indicating cooldown. Also had a dead ternary branch on geometry.tooShort().
+4. TargetEditor.java (validation & keyboard UX):
+   All validation errors (confirmation frames, cooldown, ambiguity margin, tags) were attached to the sourceWidth field even when "Advanced recognition rules" was collapsed. Numeric fields lacked numeric/decimal inputType keyboards.
+5. MainActivity.java (target search filter UX):
+   Searching with zero matches displayed "A clean slate / Add a screenshot...", had no one-tap "Clear filter" button, and search results did not show whether a target was disabled.
+6. Unhandled ActivityNotFoundException:
+   Document pickers and Android settings intents in MainActivity, DiagnosticsActivity, and TargetLabActivity could crash on devices without a matching handler.
+
+User 2 (Developer) Changes:
+- TargetOrder.java: Added Files.move(..., REPLACE_EXISTING) fallback when AtomicFile leaves order.txt.new behind, plus cleanup of stale order.txt.bak.
+- TargetStore.java: Added Files.move(..., REPLACE_EXISTING) fallback when temp.renameTo(f) fails.
+- TapService.java: Cleared targetDispatchTimes on startSession()/stopSession(); cleared target cooldown and lastDispatchedFrame in onCancelled(); added "Matched target is cooling down" status; removed dead ternary on geometry.tooShort().
+- TargetEditor.java: Routed validation errors to the exact offending EditText, auto-expanded "Advanced recognition rules" when an advanced rule fails, focused the offending field, and added numeric/decimal input types.
+- MainActivity.java: Added "Clear filter" button, "X matching · Y / 500" summary, distinct "No matching targets" card, and "· Off" indicator on disabled search results.
+- MainActivity.java, DiagnosticsActivity.java, TargetLabActivity.java: Wrapped external intents with ActivityNotFoundException handling.
+
+Cycle 1 Build & Test Result:
+- assembleDebug: PASSED
+- testDebugUnitTest: 208 / 208 PASSED (all 5 TargetOrder71Test failures resolved)
+
+----------------------------------------------------------------------
+CYCLE 2 — Normal-User UX, Onboarding, Visual Feedback & Accessibility
+----------------------------------------------------------------------
+User 1 (Tester) Critiques:
+1. MainActivity.java (first-run onboarding):
+   When Android Accessibility service was disconnected, Home only showed small muted text ("Android access needed") with no direct call-to-action button until the user attempted to launch a session.
+2. MainActivity.java (bottom navigation state & TalkBack semantics):
+   When inside mode sub-pages (tab 1, 4, or 5), the Home tab background highlighted, but its glyph color, text color, and TalkBack ", selected" description remained unselected.
+3. MainActivity.java (SeekBar accessibility):
+   Settings SeekBars and the Crop mask brush SeekBar had no contentDescription or live stateDescription for TalkBack users.
+4. MainActivity.java (Crop/Mask active tool visibility):
+   All 4 mask buttons (Rectangle, Lasso, Erase, Restore) used identical inactive styling, hiding which tool was currently active.
+5. AutoTapUi.java (empty stepper preview):
+   Backspacing the tap-point count displayed " selected".
+6. AutoTapUi.java & AutomationUi.java:
+   Accessibility settings intents lacked ActivityNotFoundException protection.
+
+User 2 (Developer) Changes:
+- MainActivity.java: Added a conditional "Setup needed before starting" card with an "Enable Android access" primary button on Home when TapService.instance == null.
+- MainActivity.java: Unified bottom-nav selected state across background, glyph tint, label color, and contentDescription.
+- MainActivity.java: Added contentDescription and live stateDescription updates on all Settings sliders and the Crop brush-size slider.
+- MainActivity.java: Highlighted the active mask tool button in showCrop() with primary button styling and Selected/Not selected stateDescription.
+- AutoTapUi.java: Fixed empty stepper text to show "Enter 1–20 points" and guarded Accessibility settings launch.
+- AutomationUi.java: Guarded Accessibility settings launch when placing markers.
+
+Cycle 2 Build & Test Result:
+- assembleDebug: PASSED
+- testDebugUnitTest: 208 / 208 PASSED
+
+----------------------------------------------------------------------
+CYCLE 3 — Performance, Memory, Battery & Threading
+----------------------------------------------------------------------
+User 1 (Tester) Critiques:
+1. Per-frame DrawAllocation churn (9 lint warnings):
+   FocusOverlay, FocusPreview, Ui.Glyph, and CropView allocated RectF, Path, Paint, Typeface, and PorterDuffXfermode inside onDraw() during active overlay animations and mask drawing.
+2. SideAction.java (idle polling battery cost):
+   SideAction.tick() posted every 50 ms (20 Hz) even while paused and idle.
+3. TapService.java (Handler allocations & teardown):
+   sendTapGesture() and dispatchPlatformGesture() allocated new Handler(Looper.getMainLooper()) instances on every gesture and did not clear pending callbacks in onDestroy().
+
+User 2 (Developer) Changes:
+- FocusOverlay.java: Preallocated scratch RectF and labelTypeface; eliminated per-frame allocations in onDraw().
+- FocusPreview.java: Preallocated Path field and reset() in onDraw().
+- Ui.java (Glyph): Preallocated Path field and reset() in onDraw().
+- CropView.java: Preallocated displayRect, drawRect, maskInk, maskShape, and clearMode fields.
+- SideAction.java: Throttled tick() to 250 ms when paused/idle while keeping 50 ms responsiveness when playing or pending.
+- TapService.java: Reused a single gestureHandler field for gesture delivery/timeouts and cleared it in onDestroy().
+
+Cycle 3 Build & Test Result:
+- assembleDebug: PASSED
+- testDebugUnitTest: 208 / 208 PASSED
+- lintDebug: 0 errors, 144 warnings (down from 156; DrawAllocation reduced from 9 to 1)
+
+----------------------------------------------------------------------
+CYCLE 4 — Data Integrity, Backup/Restore Safety & Edge Cases
+----------------------------------------------------------------------
+User 1 (Tester) Critiques:
+1. GlobalArchive.java & RegionStore.java:
+   GlobalArchive.validate() validated sideAction, auto-tap, and automation JSON payloads, but did not validate regions JSON—allowing corrupted region strings to be restored silently.
+2. PresetArchive.java & GlobalArchive.java:
+   Installing imported presets or restoring global backups did not write an explicit order.txt file, relying only on filename sorting.
+3. GlobalTransferActivity.java:
+   Export confirmation instructed users to restore from "Home → Back up or restore everything", whereas the entry point lives under Settings.
+4. Null URI / null stream / lifecycle leaks:
+   GlobalTransferActivity, MainActivity, TargetLabActivity, and DiagnosticsActivity did not check data.getData() == null or null ContentResolver streams. GlobalTransferActivity could leak a staged backup folder if finished while staging.
+
+User 2 (Developer) Changes:
+- RegionStore.java: Added RegionStore.decodeStrict() that throws on malformed JSON or >20 regions.
+- GlobalArchive.java: Validated regions via RegionStore.decodeStrict() during staging, and wrote explicit order.txt for every restored slot during install().
+- PresetArchive.java: Wrote explicit order.txt on preset install().
+- GlobalTransferActivity.java: Fixed restore guidance text to "Settings → Back up or restore everything", checked data.getData() != null and non-null streams, and safely closed staged temp files if destroyed before confirmation.
+- MainActivity.java, TargetLabActivity.java, DiagnosticsActivity.java: Added data.getData() == null guards in onActivityResult().
+
+Cycle 4 Build & Test Result:
+- assembleDebug: PASSED
+- testDebugUnitTest: 208 / 208 PASSED
+
+----------------------------------------------------------------------
+CYCLE 5 — Regression Hardening, Cross-Mode Audit & Release Readiness
+----------------------------------------------------------------------
+User 1 (Tester) Critiques:
+1. Regression test coverage gap:
+   The new fixes from Cycles 1–4 lacked dedicated automated regression tests to prevent future regressions.
+2. Validation gap exposed during test authoring:
+   Writing the corrupted-regions backup test revealed that RegionStore.decode() intentionally swallowed JSONException, proving RegionStore.decodeStrict() was necessary for GlobalArchive.validate().
+
+User 2 (Developer) Changes:
+- Added app/src/test/java/com/pratik/imagetap/QaFiveCycleRegressionTest.java with 4 new Robolectric tests:
+  1) targetEditorShowsFieldSpecificErrorsAndExpandsAdvancedRules
+  2) globalArchiveRejectsCorruptedRegionsJsonDuringStaging
+  3) presetImportWritesExplicitOrderFile
+  4) homeShowsAccessibilitySetupActionWhenServiceDisconnected
+- Updated GlobalArchive.validate() to use RegionStore.decodeStrict() and verified all tests pass.
+
+Cycle 5 Final Build & Verification Result:
+- assembleDebug: PASSED (app-debug.apk built and signed with development.jks)
+- testDebugUnitTest: 212 / 212 PASSED (0 failures, 0 errors, 0 skipped)
+- Pure-Java tests: 9 / 9 PASSED
+- lintDebug: 0 errors, 144 warnings (down from 156)
+
+----------------------------------------------------------------------
+MODIFIED / ADDED SOURCE FILES
+----------------------------------------------------------------------
+Modified:
+- app/src/main/java/com/pratik/imagetap/AutoTapUi.java
+- app/src/main/java/com/pratik/imagetap/AutomationUi.java
+- app/src/main/java/com/pratik/imagetap/CropView.java
+- app/src/main/java/com/pratik/imagetap/DiagnosticsActivity.java
+- app/src/main/java/com/pratik/imagetap/FocusOverlay.java
+- app/src/main/java/com/pratik/imagetap/FocusPreview.java
+- app/src/main/java/com/pratik/imagetap/GlobalArchive.java
+- app/src/main/java/com/pratik/imagetap/GlobalTransferActivity.java
+- app/src/main/java/com/pratik/imagetap/MainActivity.java
+- app/src/main/java/com/pratik/imagetap/PresetArchive.java
+- app/src/main/java/com/pratik/imagetap/RegionStore.java
+- app/src/main/java/com/pratik/imagetap/SideAction.java
+- app/src/main/java/com/pratik/imagetap/TapService.java
+- app/src/main/java/com/pratik/imagetap/TargetEditor.java
+- app/src/main/java/com/pratik/imagetap/TargetLabActivity.java
+- app/src/main/java/com/pratik/imagetap/TargetOrder.java
+- app/src/main/java/com/pratik/imagetap/TargetStore.java
+- app/src/main/java/com/pratik/imagetap/Ui.java
+
+Added:
+- app/src/test/java/com/pratik/imagetap/QaFiveCycleRegressionTest.java
+
+----------------------------------------------------------------------
+VERIFICATION LIMITS
+----------------------------------------------------------------------
+- Physical Android device testing (real AccessibilityService gestures, live MediaProjection/takeScreenshot latency, and on-device OpenCV performance) was not executed because no Android device/emulator was attached in this Windows environment.
+- Desktop OpenCV JNI test suite (tests/run-tests.sh optional OPENCV_DESKTOP_JAR branch) was skipped because OPENCV_DESKTOP_JAR was not installed.
+- Remaining 144 lint warnings are primarily SetTextI18n (95), ApplySharedPref (18), ClickableViewAccessibility (14), and ViewConstructor (8); 0 lint errors remain.

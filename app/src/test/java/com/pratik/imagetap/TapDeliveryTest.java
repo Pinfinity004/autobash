@@ -23,5 +23,13 @@ public class TapDeliveryTest {
  @Test public void changedSimilarityInvalidatesOldDiscovery()throws Exception{long old=SystemClock.uptimeMillis();SystemClock.sleep(2100);hit(0,old);prefs.edit().putInt("similarity",100).commit();hit(0,SystemClock.uptimeMillis());assertEquals(0,service.sent);assertNull(get("freshCheck"));}
  @Test public void staticContentCanActOnDistinctFreshFrames()throws Exception{long stamp=SystemClock.uptimeMillis();hit(0,stamp);service.callback.onCompleted(service.gesture);SystemClock.sleep(500);hit(0,SystemClock.uptimeMillis());assertEquals(2,service.sent);}
  @Test public void freshCheckDoesNotWaitForTenSecondPulse()throws Exception{prefs.edit().putInt("pulseMs",10000).commit();long old=SystemClock.uptimeMillis();SystemClock.sleep(2100);hit(0,old);set("lastCapture",SystemClock.elapsedRealtime());Method next=TapService.class.getDeclaredMethod("next",int.class);next.setAccessible(true);next.invoke(service,(Integer)get("generation"));String message=((TextView)get("pulseLabel")).getText().toString();assertTrue(message,message.contains("0.4 s"));}
+ @Test public void cancellationReleasesPerTargetCooldownButCompletionRetainsIt()throws Exception{
+ java.util.List<String> keys=(java.util.List<String>)get("targetKeys");keys.add("cooldown-target");
+ java.util.List<java.io.File> files=(java.util.List<java.io.File>)get("targets");java.io.File f=new java.io.File(TargetStore.folder(service),"cooldown.png");files.add(f);TargetOptions o=TargetOptions.defaults();o.cooldownMs=3600000;o.save(service,f);
+ hit(0,SystemClock.uptimeMillis());assertEquals(1,service.sent);service.callback.onCancelled(service.gesture);SystemClock.sleep(500);hit(0,SystemClock.uptimeMillis());assertEquals(2,service.sent);service.callback.onCompleted(service.gesture);SystemClock.sleep(500);hit(0,SystemClock.uptimeMillis());assertEquals(2,service.sent);assertTrue(feedback().contains("cooling down"));
+ }
+ @Test public void stoppingSessionClearsCooldownsAndIgnoresOldCallback()throws Exception{
+ java.util.Map<String,Long> times=(java.util.Map<String,Long>)get("targetDispatchTimes");times.put("old",100L);hit(0,SystemClock.uptimeMillis());service.stopSession("Stop");assertTrue(times.isEmpty());service.callback.onCancelled(service.gesture);assertFalse((Boolean)get("running"));assertEquals(0L,get("taps"));
+ }
  Object get(String n)throws Exception{Field f=TapService.class.getDeclaredField(n);f.setAccessible(true);return f.get(service);}void set(String n,Object x)throws Exception{Field f=TapService.class.getDeclaredField(n);f.setAccessible(true);f.set(service,x);}void invoke(String n)throws Exception{Method m=TapService.class.getDeclaredMethod(n);m.setAccessible(true);m.invoke(service);}
 }

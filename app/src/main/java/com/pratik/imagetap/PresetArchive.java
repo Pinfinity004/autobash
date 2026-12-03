@@ -28,7 +28,9 @@ final class PresetArchive {
  }
  static synchronized void install(Context c,Staged staged,int slot,String expectedFolder)throws IOException{
   if(ActionType.selected(c)!=staged.action)throw new IOException("Choose the "+staged.action.label+" collection for this preset");PresetStore.check(slot);File previous=PresetStore.folder(c,slot);if(staged.committed||!staged.folder.isDirectory())throw new IOException("Import is no longer available");if(!previous.getName().equals(expectedFolder))throw new IOException("That preset changed. Choose the slot again.");android.content.SharedPreferences opts=c.getSharedPreferences("target-options",0);
-  try{for(int i=0;i<staged.count();i++){File f=new File(staged.folder,fileName(i));try(FileOutputStream out=new FileOutputStream(f,true)){out.getFD().sync();}staged.options.get(i).save(c,f);}if(!PresetStore.prefs(c).edit().putString("dir"+slot,staged.folder.getName()).putString("name"+slot,staged.name).putInt("active",slot).commit())throw new IOException("Could not commit imported preset");staged.committed=true;
+  try{for(int i=0;i<staged.count();i++){File f=new File(staged.folder,fileName(i));try(FileOutputStream out=new FileOutputStream(f,true)){out.getFD().sync();}staged.options.get(i).save(c,f);}
+   List<File> ordered=new ArrayList<>(staged.count());for(int i=0;i<staged.count();i++)ordered.add(new File(staged.folder,fileName(i)));TargetOrder.save(staged.folder,ordered);
+   if(!PresetStore.prefs(c).edit().putString("dir"+slot,staged.folder.getName()).putString("name"+slot,staged.name).putInt("active",slot).commit())throw new IOException("Could not commit imported preset");staged.committed=true;
   }catch(RuntimeException e){throw new IOException("Could not save imported options",e);}finally{if(!staged.committed){android.content.SharedPreferences.Editor e=opts.edit();for(int i=0;i<staged.count();i++)e.remove(TargetOptions.key(new File(staged.folder,fileName(i))));e.commit();}}
   boolean used=false;for(int i=0;i<PresetStore.COUNT;i++)if(PresetStore.folder(c,i).equals(previous))used=true;if(!used)PresetStore.delete(previous);
  }

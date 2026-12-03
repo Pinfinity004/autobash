@@ -15,7 +15,7 @@ final class TargetStore {
         if(ordered.size()>=500) throw new IOException("Maximum 500 targets. Delete one first.");
         File f=new File(folder(c),"Target_"+System.currentTimeMillis()+"_"+UUID.randomUUID()+".png");
         File temp=new File(folder(c),f.getName()+".tmp");
-        try{try(FileOutputStream o=new FileOutputStream(temp)){if(!b.compress(Bitmap.CompressFormat.PNG,100,o))throw new IOException("Could not save image");o.getFD().sync();}if(!temp.renameTo(f))throw new IOException("Could not finalize image");ordered.add(f);TargetOrder.save(f.getParentFile(),ordered);return f;}catch(IOException|RuntimeException e){temp.delete();f.delete();throw new IOException("Could not save image",e);}
+        try{try(FileOutputStream o=new FileOutputStream(temp)){if(!b.compress(Bitmap.CompressFormat.PNG,100,o))throw new IOException("Could not save image");o.getFD().sync();}if(!temp.renameTo(f))java.nio.file.Files.move(temp.toPath(),f.toPath());ordered.add(f);TargetOrder.save(f.getParentFile(),ordered);return f;}catch(IOException|RuntimeException e){temp.delete();f.delete();throw new IOException("Could not save image",e);}
       }
     }
     static List<File> activeFiles(Context c){List<File> files=files(c);files.removeIf(f->!TargetOptions.load(c,f).enabled);return files;}

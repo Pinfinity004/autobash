@@ -1,0 +1,36 @@
+{
+  "version": "9.0-preview-Beta1",
+  "versionCode": 31,
+  "app_label": "AutoBash_V9_preview_Beta1",
+  "tests": {
+    "tests": 218,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "lint": {
+    "Warning": 143
+  },
+  "lint_categories": {
+    "ApplySharedPref": 18,
+    "UnusedAttribute": 1,
+    "DataExtractionRules": 1,
+    "ObsoleteSdkInt": 1,
+    "StaticFieldLeak": 1,
+    "MonochromeLauncherIcon": 1,
+    "ViewConstructor": 8,
+    "ClickableViewAccessibility": 14,
+    "SetTextI18n": 95,
+    "RtlHardcoded": 3
+  },
+  "native_suite": "passed",
+  "physical_device_tested": false,
+  "manual_matches_apk": true,
+  "apk_sha256": "c03ded9ea5f135aba4f8b7a444ac535fb9873fc79e658e159c0e7dd16d929d22",
+  "native_libraries": [
+    "lib/arm64-v8a/libc++_shared.so",
+    "lib/arm64-v8a/libopencv_java4.so",
+    "lib/x86_64/libc++_shared.so",
+    "lib/x86_64/libopencv_java4.so"
+  ]
+}

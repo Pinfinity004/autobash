@@ -55,6 +55,7 @@ public class TapService extends AccessibilityService {
     void autoTapDialog(android.app.Dialog dialog){if(autoTap!=null)autoTap.dialogs.add(dialog);}
 
     private final Handler main=new Handler(Looper.getMainLooper());
+    private final Handler gestureHandler=new Handler(Looper.getMainLooper());
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private WindowManager wm; private LinearLayout panel; private TextView status,tapFeedback,tapBadge,scanStats;private NerveStrip nerve;
     private volatile boolean running; private volatile int generation;
@@ -116,7 +117,7 @@ public class TapService extends AccessibilityService {
     }
     @Override public void onAccessibilityEvent(AccessibilityEvent event){}
     @Override public void onInterrupt(){if(running){setStatus("Interrupted • retrying");next(generation,1000);}}
-    @Override public void onDestroy(){closeSideAction();closeAutoTap(true);checkpoint(true);savePanelPosition();endLoop();try{worker.execute(()->{if(scanEngine!=null){scanEngine.close();scanEngine=null;}preparedCache.clear();for(Mat m:templateCache.values())m.release();templateCache.clear();tracking.clear();});}catch(RejectedExecutionException ignored){}worker.shutdown();if(instance==this)instance=null;super.onDestroy();}
+    @Override public void onDestroy(){closeSideAction();closeAutoTap(true);checkpoint(true);savePanelPosition();endLoop();gestureHandler.removeCallbacksAndMessages(null);try{worker.execute(()->{if(scanEngine!=null){scanEngine.close();scanEngine=null;}preparedCache.clear();for(Mat m:templateCache.values())m.release();templateCache.clear();tracking.clear();});}catch(RejectedExecutionException ignored){}worker.shutdown();if(instance==this)instance=null;super.onDestroy();}
     private Set<String> latchedKeys(){Set<String> keys=new HashSet<>();if(latched!=null)for(int i=0;i<Math.min(latched.length,targetKeys.size());i++)if(latched[i])keys.add(targetKeys.get(i));return keys;}
     private boolean checkpoint(boolean durable){
         if(!running||prefs==null||(instance!=null&&instance!=this))return true;long now=SystemClock.elapsedRealtime();if(!durable&&now-lastCheckpoint<1000)return true;
@@ -157,7 +158,7 @@ public class TapService extends AccessibilityService {
         else if(!runMode.equals("recognition")){try{automation=new AutomationClock(AutomationStore.active(this,runMode.equals("timeline")),runMode.equals("timeline"),AutomationStore.loop(this),SystemClock.elapsedRealtime());if(automation.done){Toast.makeText(this,"Add or enable a timed action first.",Toast.LENGTH_LONG).show();return false;}}catch(RuntimeException e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();return false;}}
         if((recovering&&saved==null)||(!recovering&&!runMode.equals("recognition")))pause.manual=true;if(pause.manual&&automation!=null)automation.pause(SystemClock.elapsedRealtime());
         try{showPanel();}catch(RuntimeException e){endLoop();Toast.makeText(this,"Could not show Stop control. Session not started.",Toast.LENGTH_LONG).show();return false;}
-        prefs.edit().putBoolean("sessionActive",true).putBoolean("sessionPaused",pause.manual).commit();running=true;checkpoint(true);if(recovering)tapState("Session recovered · "+taps+" actions retained");next(generation,500);return true;
+        targetDispatchTimes.clear();prefs.edit().putBoolean("sessionActive",true).putBoolean("sessionPaused",pause.manual).commit();running=true;checkpoint(true);if(recovering)tapState("Session recovered · "+taps+" actions retained");next(generation,500);return true;
     }
     public void refreshTargets(){
         if(!running)return;
@@ -168,6 +169,7 @@ public class TapService extends AccessibilityService {
     public void stopSession(String reason){
         closeSideAction();
         closeAutoTap(false);
+        targetDispatchTimes.clear();
         if(prefs==null)prefs=getSharedPreferences("config",0);
         savePanelPosition();prefs.edit().putBoolean("sessionActive",false).putBoolean("sessionPaused",false).remove("sessionCheckpoint").commit();pause.reset();quickRequested=false;endLoop();
     }
@@ -395,13 +397,13 @@ public class TapService extends AccessibilityService {
         android.util.DisplayMetrics dm=new android.util.DisplayMetrics();wm.getDefaultDisplay().getRealMetrics(dm);
         if(dm.widthPixels!=width||dm.heightPixels!=height){tapState("Display changed · recapturing");resetConfirmation();if(reschedule)next(token);return;}
         if(frameCapture!=null&&!captureStillCurrent(frameCapture)){resetConfirmation();tapState("Window changed · recapturing");if(reschedule)next(token);return;}
-        int chosen=-1;VisionMatcher.Hit best=null;
+        int chosen=-1;VisionMatcher.Hit best=null;boolean anyCooling=false;
         for(int i=0;i<hits.length;i++){
             if(!checked[i])continue;
             if(hits[i]==null){confirmations.reset(i);if(++missing[i]>=2)latched[i]=false;}
-            else{missing[i]=0;TargetOptions candidateOptions=optionsAt(i);if(DecisionPolicy.cooling(SystemClock.elapsedRealtime(),targetDispatchTimes.getOrDefault(i<targetKeys.size()?targetKeys.get(i):"",-1L),candidateOptions.cooldownMs))continue;if((repeat||!latched[i])&&(best==null||hits[i].score>best.score)){chosen=i;best=hits[i];}}
+            else{missing[i]=0;TargetOptions candidateOptions=optionsAt(i);if(DecisionPolicy.cooling(SystemClock.elapsedRealtime(),targetDispatchTimes.getOrDefault(i<targetKeys.size()?targetKeys.get(i):"",-1L),candidateOptions.cooldownMs)){anyCooling=true;continue;}if((repeat||!latched[i])&&(best==null||hits[i].score>best.score)){chosen=i;best=hits[i];}}
         }
-        if(best==null){recognitionPriorityUntil=0;tapState(repeat?"No eligible target":"Already acted · Repeat visible targets off");if(reschedule)next(token);return;}
+        if(best==null){recognitionPriorityUntil=0;tapState(anyCooling?"Matched target is cooling down":repeat?"No eligible target":"Already acted · Repeat visible targets off");if(reschedule)next(token);return;}
         if(!recognitionFrameCurrent(capturedAt)){
             queueFreshCheck(hits,width,height,scannedLimit,scannedRegions,scannedUseRegions,capturedAt);
             tapState("Old frame · rechecking candidates now");if(reschedule)next(token,0);return;
@@ -429,7 +431,7 @@ public class TapService extends AccessibilityService {
         if(blocked!=null){tapState(blocked);if(reschedule){if(freshCheck!=null)next(token,350);else next(token);}return;}
         final boolean centred=action.swipe()&&prefs.getBoolean("swipeFromCentre",false);
         final ActionGesture geometry=new ActionGesture(action,centred?width/2:x,centred?height/2:y,width,height,prefs.getInt("swipePercent",35),prefs.getInt("swipeMs",350));
-        if(action.swipe()&&geometry.tooShort()){tapState(geometry.tooShort()?"Swipe too close to screen edge":"Move floating controls away from swipe path");if(reschedule)next(token);return;}
+        if(action.swipe()&&geometry.tooShort()){tapState("Swipe too close to screen edge");if(reschedule)next(token);return;}
         final int id=chosen;final String dispatchKey=id<targetKeys.size()?targetKeys.get(id):"";final long dispatchTicket=++recognitionTicket;actionInFlight=true;if(!checkpoint(true)){actionInFlight=false;showPaused();return;}
         try{
             if(action.navigation()){
@@ -442,7 +444,7 @@ public class TapService extends AccessibilityService {
                 gesturePending=true;gestureStarted=SystemClock.elapsedRealtime();tapState("Sending "+action.label);
                 boolean accepted=sendTapGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(path,0,action.swipe()?geometry.duration:pressMs)).build(),new GestureResultCallback(){
                     @Override public void onCompleted(GestureDescription g){if(running&&dispatchTicket==recognitionTicket){gesturePending=false;actionInFlight=false;int restoredId=targetKeys.indexOf(dispatchKey);if(restoredId>=0)latched[restoredId]=true;else if(current(token)&&id<latched.length)latched[id]=true;taps++;checkpoint(true);tapState("Android completed "+action.label+" · "+taps+" actions");actionEffect(action,geometry);if(pause.paused())showPaused();}}
-                    @Override public void onCancelled(GestureDescription g){if(running&&dispatchTicket==recognitionTicket){gesturePending=false;actionInFlight=false;checkpoint(true);tapState("Android cancelled "+action.label+" · retrying");if(pause.paused())showPaused();}}
+                    @Override public void onCancelled(GestureDescription g){if(running&&dispatchTicket==recognitionTicket){gesturePending=false;actionInFlight=false;if(!dispatchKey.isEmpty())targetDispatchTimes.remove(dispatchKey);lastDispatchedFrame=-1;checkpoint(true);tapState("Android cancelled "+action.label+" · retrying");if(pause.paused())showPaused();}}
                 });
                 if(accepted)recordDispatch(id,capturedAt);else{gesturePending=false;actionInFlight=false;checkpoint(true);tapState("Android rejected "+action.label+" · check Accessibility");}
             }
@@ -459,15 +461,15 @@ public class TapService extends AccessibilityService {
         GestureResultCallback guarded=new GestureResultCallback(){public void onCompleted(GestureDescription g){if(ticket!=physicalTicket||!physicalGestureBusy)return;physicalGestureBusy=false;physicalTicket++;callback.onCompleted(g);}public void onCancelled(GestureDescription g){if(ticket!=physicalTicket||!physicalGestureBusy)return;physicalGestureBusy=false;physicalTicket++;callback.onCancelled(g);}};
         try{boolean accepted=dispatchPlatformGesture(gesture,guarded);if(!accepted)physicalGestureBusy=false;
             // A separate handler survives scan invalidation. Timeout never reports a completed action.
-            if(accepted)new Handler(Looper.getMainLooper()).postDelayed(()->{if(ticket==physicalTicket&&physicalGestureBusy){physicalGestureBusy=false;physicalTicket++;callback.onCancelled(gesture);}},gesture.getStroke(0).getStartTime()+gesture.getStroke(0).getDuration()+2500);
+            if(accepted)gestureHandler.postDelayed(()->{if(ticket==physicalTicket&&physicalGestureBusy){physicalGestureBusy=false;physicalTicket++;callback.onCancelled(gesture);}},gesture.getStroke(0).getStartTime()+gesture.getStroke(0).getDuration()+2500);
             return accepted;
         }catch(RuntimeException e){physicalGestureBusy=false;throw e;}
     }
     protected boolean dispatchPlatformGesture(GestureDescription gesture,GestureResultCallback callback){
-        TouchPassThrough veil=hideGestureOverlays(gesture);if(veil.empty())return dispatchGesture(gesture,callback,new Handler(Looper.getMainLooper()));
-        final int dispatchedGeneration=generation;Handler delivery=new Handler(Looper.getMainLooper());GestureResultCallback restore=new GestureResultCallback(){public void onCompleted(GestureDescription g){veil.close();callback.onCompleted(g);}public void onCancelled(GestureDescription g){veil.close();callback.onCancelled(g);}};
-        delivery.postDelayed(()->{try{if(!physicalGestureBusy||generation!=dispatchedGeneration){veil.close();callback.onCancelled(gesture);return;}if(!dispatchGesture(gesture,restore,delivery)){veil.close();callback.onCancelled(gesture);}}catch(RuntimeException e){veil.close();callback.onCancelled(gesture);}},80);
-        delivery.postDelayed(veil::close,gesture.getStroke(0).getDuration()+2600);return true;
+        TouchPassThrough veil=hideGestureOverlays(gesture);if(veil.empty())return dispatchGesture(gesture,callback,gestureHandler);
+        final int dispatchedGeneration=generation;GestureResultCallback restore=new GestureResultCallback(){public void onCompleted(GestureDescription g){veil.close();callback.onCompleted(g);}public void onCancelled(GestureDescription g){veil.close();callback.onCancelled(g);}};
+        gestureHandler.postDelayed(()->{try{if(!physicalGestureBusy||generation!=dispatchedGeneration){veil.close();callback.onCancelled(gesture);return;}if(!dispatchGesture(gesture,restore,gestureHandler)){veil.close();callback.onCancelled(gesture);}}catch(RuntimeException e){veil.close();callback.onCancelled(gesture);}},80);
+        gestureHandler.postDelayed(veil::close,gesture.getStroke(0).getDuration()+2600);return true;
     }
     protected CapturePlan chooseCapture(){
         android.util.DisplayMetrics dm=new android.util.DisplayMetrics();wm.getDefaultDisplay().getRealMetrics(dm);

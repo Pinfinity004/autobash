@@ -7,8 +7,8 @@ import java.util.*;
 final class CropView extends View {
     final Bitmap bitmap; final CropGeometry geometry;
     // Store the rectangle in original pixels; zoom never resizes the saved crop.
-    final RectF selection=new RectF(),beforeGesture=new RectF();
-    final Paint paint=new Paint(3); final ScaleGestureDetector pinch;
+    final RectF selection=new RectF(),beforeGesture=new RectF(),displayRect=new RectF(),drawRect=new RectF();
+    final Paint paint=new Paint(3),maskInk=new Paint(Paint.ANTI_ALIAS_FLAG); final Path maskShape=new Path(); final PorterDuffXfermode clearMode=new PorterDuffXfermode(PorterDuff.Mode.CLEAR); final ScaleGestureDetector pinch;
     float startX,startY,lastX,lastY,focusX,focusY;
     boolean panMode,multiTouch,drawing;
     Runnable selectionFinished;
@@ -18,12 +18,12 @@ final class CropView extends View {
     void setTool(String value){tool=value;panMode=false;activePath=null;}
     void undoMask(){if(!edits.isEmpty())edits.remove(edits.size()-1);invalidate();}
     private void applyEdit(Canvas c,MaskEdit edit){
-        Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);ink.setStrokeCap(Paint.Cap.ROUND);ink.setStrokeJoin(Paint.Join.ROUND);ink.setStrokeWidth(edit.brush);ink.setStyle(Paint.Style.STROKE);
-        Path shape=new Path();
-        if(edit.mode.equals("Lasso")){shape.addRect(0,0,bitmap.getWidth(),bitmap.getHeight(),Path.Direction.CW);shape.addPath(edit.path);shape.setFillType(Path.FillType.EVEN_ODD);}
-        else ink.getFillPath(edit.path,shape);
-        if(edit.mode.equals("Restore")){int save=c.save();c.clipPath(shape);c.drawBitmap(bitmap,0,0,null);c.restoreToCount(save);}
-        else {ink.setStyle(Paint.Style.FILL);ink.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));c.drawPath(shape,ink);}
+        maskInk.reset();maskInk.setAntiAlias(true);maskInk.setStrokeCap(Paint.Cap.ROUND);maskInk.setStrokeJoin(Paint.Join.ROUND);maskInk.setStrokeWidth(edit.brush);maskInk.setStyle(Paint.Style.STROKE);
+        maskShape.reset();maskShape.setFillType(Path.FillType.WINDING);
+        if(edit.mode.equals("Lasso")){maskShape.addRect(0,0,bitmap.getWidth(),bitmap.getHeight(),Path.Direction.CW);maskShape.addPath(edit.path);maskShape.setFillType(Path.FillType.EVEN_ODD);}
+        else maskInk.getFillPath(edit.path,maskShape);
+        if(edit.mode.equals("Restore")){int save=c.save();c.clipPath(maskShape);c.drawBitmap(bitmap,0,0,null);c.restoreToCount(save);}
+        else {maskInk.setStyle(Paint.Style.FILL);maskInk.setXfermode(clearMode);c.drawPath(maskShape,maskInk);}
     }
     private void drawEdited(Canvas c){c.drawBitmap(bitmap,0,0,null);for(MaskEdit e:edits)applyEdit(c,e);if(activePath!=null&&!tool.equals("Lasso"))applyEdit(c,new MaskEdit(activePath,tool,brushSize));}
 
@@ -42,21 +42,21 @@ final class CropView extends View {
     @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){geometry.resize(w,h);}
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);
-        RectF display=new RectF(geometry.tx,geometry.ty,geometry.screenX(bitmap.getWidth()),geometry.screenY(bitmap.getHeight()));
-        paint.setColor(0xff23372e);c.drawRect(display,paint);
-        int layer=c.saveLayer(display,null);c.translate(geometry.tx,geometry.ty);c.scale(geometry.scale,geometry.scale);drawEdited(c);c.restoreToCount(layer);
+        displayRect.set(geometry.tx,geometry.ty,geometry.screenX(bitmap.getWidth()),geometry.screenY(bitmap.getHeight()));
+        paint.setColor(0xff23372e);c.drawRect(displayRect,paint);
+        int layer=c.saveLayer(displayRect,null);c.translate(geometry.tx,geometry.ty);c.scale(geometry.scale,geometry.scale);drawEdited(c);c.restoreToCount(layer);
         if(activePath!=null&&tool.equals("Lasso")){int save=c.save();c.translate(geometry.tx,geometry.ty);c.scale(geometry.scale,geometry.scale);paint.setColor(Ui.GREEN);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2/geometry.scale);c.drawPath(activePath,paint);paint.setStyle(Paint.Style.FILL);c.restoreToCount(save);}
 
         int number=0;
         for(RegionRules.Region region:regions){
-            number++;RectF r=new RectF(geometry.screenX(region.left*bitmap.getWidth()),geometry.screenY(region.top*bitmap.getHeight()),geometry.screenX(region.right*bitmap.getWidth()),geometry.screenY(region.bottom*bitmap.getHeight()));
-            paint.setColor(region.excluded?0x55ff3333:0x2283efb3);c.drawRect(r,paint);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2*getResources().getDisplayMetrics().density);paint.setColor(region.excluded?0xffff6666:Ui.GREEN);c.drawRect(r,paint);paint.setStyle(Paint.Style.FILL);
+            number++;drawRect.set(geometry.screenX(region.left*bitmap.getWidth()),geometry.screenY(region.top*bitmap.getHeight()),geometry.screenX(region.right*bitmap.getWidth()),geometry.screenY(region.bottom*bitmap.getHeight()));
+            paint.setColor(region.excluded?0x55ff3333:0x2283efb3);c.drawRect(drawRect,paint);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2*getResources().getDisplayMetrics().density);paint.setColor(region.excluded?0xffff6666:Ui.GREEN);c.drawRect(drawRect,paint);paint.setStyle(Paint.Style.FILL);
             float size=14*getResources().getDisplayMetrics().scaledDensity;paint.setTextSize(size);String label="Area "+number+" · "+(region.excluded?"DO NOT SCAN":region.accuracy+"%");
-            float x=Math.max(4,r.left+5),y=Math.max(size+4,r.top+size+4);paint.setColor(0xee14281e);c.drawRect(x-3,y-size,x+paint.measureText(label)+5,y+5,paint);paint.setColor(Color.WHITE);c.drawText(label,x,y,paint);
+            float x=Math.max(4,drawRect.left+5),y=Math.max(size+4,drawRect.top+size+4);paint.setColor(0xee14281e);c.drawRect(x-3,y-size,x+paint.measureText(label)+5,y+5,paint);paint.setColor(Color.WHITE);c.drawText(label,x,y,paint);
         }
         if(!selection.isEmpty()){
-            RectF r=new RectF(geometry.screenX(selection.left),geometry.screenY(selection.top),geometry.screenX(selection.right),geometry.screenY(selection.bottom));
-            paint.setColor(0x3340ffbd);c.drawRect(r,paint);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3*getResources().getDisplayMetrics().density);paint.setColor(Ui.GREEN);c.drawRect(r,paint);paint.setStyle(Paint.Style.FILL);
+            drawRect.set(geometry.screenX(selection.left),geometry.screenY(selection.top),geometry.screenX(selection.right),geometry.screenY(selection.bottom));
+            paint.setColor(0x3340ffbd);c.drawRect(drawRect,paint);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3*getResources().getDisplayMetrics().density);paint.setColor(Ui.GREEN);c.drawRect(drawRect,paint);paint.setStyle(Paint.Style.FILL);
         }
     }
     @Override public boolean onTouchEvent(MotionEvent e){

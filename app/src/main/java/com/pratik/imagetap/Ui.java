@@ -40,15 +40,15 @@ final class Ui {
         if(view instanceof ViewGroup){ViewGroup g=(ViewGroup)view;for(int i=0;i<g.getChildCount();i++)polish(g.getChildAt(i));}
     }
     static final class Glyph extends View {
-        private final Paint p=new Paint(3);private final String kind;private final int color;
+        private final Paint p=new Paint(3);private final Path path=new Path();private final String kind;private final int color;
         Glyph(Context c,String kind,int color){super(c);this.kind=kind;this.color=color;setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
         @Override protected void onDraw(Canvas canvas){super.onDraw(canvas);float size=Math.min(getWidth(),getHeight()),u=size/24f;canvas.save();canvas.translate((getWidth()-size)/2,(getHeight()-size)/2);canvas.scale(u,u);p.setColor(color);p.setStrokeWidth(1.65f);p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
             if(kind.equals("run")){BrainArt.draw(canvas,p,0,0,24,color,0);}
             else if(kind.equals("presets")){canvas.drawRoundRect(5,3,21,17,2,2,p);canvas.drawRoundRect(2,7,18,21,2,2,p);}
-            else if(kind.equals("images")){canvas.drawRoundRect(3,4,21,20,3,3,p);canvas.drawCircle(8,9,1.5f,p);Path path=new Path();path.moveTo(4,17);path.lineTo(10,12);path.lineTo(14,16);path.lineTo(17,13);path.lineTo(21,17);canvas.drawPath(path,p);}
+            else if(kind.equals("images")){canvas.drawRoundRect(3,4,21,20,3,3,p);canvas.drawCircle(8,9,1.5f,p);path.reset();path.moveTo(4,17);path.lineTo(10,12);path.lineTo(14,16);path.lineTo(17,13);path.lineTo(21,17);canvas.drawPath(path,p);}
             else if(kind.equals("studio")){canvas.drawRoundRect(4,4,20,20,4,4,p);canvas.drawLine(8,12,16,12,p);canvas.drawLine(12,8,12,16,p);}
-            else if(kind.equals("settings")){for(int y:new int[]{6,12,18})canvas.drawLine(3,y,21,y,p);p.setStyle(Paint.Style.FILL);canvas.drawCircle(9,6,2.4f,p);canvas.drawCircle(16,12,2.4f,p);canvas.drawCircle(7,18,2.4f,p);}
-            else{Path path=new Path();path.moveTo(8,3);path.lineTo(4,3);path.quadTo(3,3,3,4);path.lineTo(3,8);path.moveTo(16,3);path.lineTo(20,3);path.quadTo(21,3,21,4);path.lineTo(21,8);path.moveTo(21,16);path.lineTo(21,20);path.quadTo(21,21,20,21);path.lineTo(16,21);path.moveTo(8,21);path.lineTo(4,21);path.quadTo(3,21,3,20);path.lineTo(3,16);canvas.drawPath(path,p);p.setStyle(Paint.Style.FILL);canvas.drawCircle(12,12,3,p);}
+            else if(kind.equals("settings")){for(int y=6;y<=18;y+=6)canvas.drawLine(3,y,21,y,p);p.setStyle(Paint.Style.FILL);canvas.drawCircle(9,6,2.4f,p);canvas.drawCircle(16,12,2.4f,p);canvas.drawCircle(7,18,2.4f,p);}
+            else{path.reset();path.moveTo(8,3);path.lineTo(4,3);path.quadTo(3,3,3,4);path.lineTo(3,8);path.moveTo(16,3);path.lineTo(20,3);path.quadTo(21,3,21,4);path.lineTo(21,8);path.moveTo(21,16);path.lineTo(21,20);path.quadTo(21,21,20,21);path.lineTo(16,21);path.moveTo(8,21);path.lineTo(4,21);path.quadTo(3,21,3,20);path.lineTo(3,16);canvas.drawPath(path,p);p.setStyle(Paint.Style.FILL);canvas.drawCircle(12,12,3,p);}
             canvas.restore();
         }
     }

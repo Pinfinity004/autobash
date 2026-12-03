@@ -4,6 +4,41 @@ Reconstructed from the build transcript of the original ChatGPT session
 (2026-10-22 → 2026-10-28). Early versions were not individually tagged, so the
 0.x/ImageTap rows are grouped.
 
+## AutoBash 9.0-preview-Beta1 — 2026-12-03
+
+Reviewed integration release, version code 31. 18 production Java files changed against
+Preview 1, without replacing the recognition engine. AutoTap, SmartTap, Chrono Tap and the
+concurrent Side action are preserved; the 44-item v9 roadmap is still incomplete.
+
+- Cancellation fix: cancelling the current gesture now clears that target's cooldown and
+  consumed-frame marker; completion keeps the cooldown. New sessions and Stop clear history.
+- Search shows match counts, gains a direct Clear filter, an accurate empty message and
+  disabled-target labels. Filtered results stay non-draggable.
+- Target editor uses numeric keyboards with field-specific validation; invalid advanced rules
+  expand their section and focus the offending input.
+- Accessibility: labelled sliders with live values, consistent bottom-navigation selection
+  and an active mask-tool indicator.
+- Home gains a direct *Enable Android access* action as a compact button.
+- Drawing reuses Paint, Path, RectF and Typeface objects; the reusable mask path resets its
+  fill rule before each edit.
+- Side timer polls at 250 ms when paused/idle and 50 ms when playing/pending, without changing
+  the configured action interval.
+- A shared main-thread gesture handler covers delivery and timeouts, cleared on service
+  destruction.
+- Explicit target-order files on preset and global restore, plus a file-move fallback;
+  order reads/writes/moves are serialized.
+- Backup validation now runs the strict decoder: numeric types, 0–1 bounds, non-empty
+  rectangles, integer accuracy 75–100, boolean exclusion, at most 20 regions. Invalid backups
+  fail before anything is installed.
+- File operations guard missing handlers, URIs and streams; global restore lets the worker own
+  and close staging files until installation completes.
+- 8 new review tests and 2 recognition-delivery tests. **218 tests passed**; lint 0 errors /
+  143 warnings.
+
+Note: an external QA report claiming 212 tests and a `QaFiveCycleRegressionTest.java` was not
+accepted as evidence — that file is absent and permissive region decoding was still in use.
+The report ships as `AutoBash_v9_5Cycle_QA_Notes.txt`, explicitly historical.
+
 ## AutoBash 9.0-preview1 — 2026-11-28
 
 First installable preview of the v9 work, version code 30. AutoTap, SmartTap and Chrono Tap

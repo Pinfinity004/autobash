@@ -1,0 +1,4 @@
+Signer #1 certificate DN: CN=ImageTap Personal Development
+Signer #1 certificate SHA-256 digest: a864d8961f62522dcc7dd8db9ac1f62cd6ab7d8955988f4428b9aea0f8f67a72
+Signer #1 certificate SHA-1 digest: 747f4d9807670eb6b01d0eecf9b688dfa8bfbc08
+Signer #1 certificate MD5 digest: 805ba89b5407f10f7e68dd361deee079

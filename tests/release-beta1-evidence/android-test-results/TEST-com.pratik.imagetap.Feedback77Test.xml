@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.pratik.imagetap.Feedback77Test" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-03T19:47:01" hostname="b76f7369a6f0" time="0.545">
+  <properties/>
+  <testcase name="smartPracticeSavesTransparentSample" classname="com.pratik.imagetap.Feedback77Test" time="0.135"/>
+  <testcase name="nervesHaveIndependentSchedules" classname="com.pratik.imagetap.Feedback77Test" time="0.016"/>
+  <testcase name="captureVeilRestoresOnlyOwnedViews" classname="com.pratik.imagetap.Feedback77Test" time="0.02"/>
+  <testcase name="chronoPracticeStartsWithBlankSlate" classname="com.pratik.imagetap.Feedback77Test" time="0.113"/>
+  <testcase name="resizingAutoTapRetainsGeometry" classname="com.pratik.imagetap.Feedback77Test" time="0.143"/>
+  <testcase name="homeExposesDirectStart" classname="com.pratik.imagetap.Feedback77Test" time="0.079"/>
+  <testcase name="chronoPanelOmitsQuickSave" classname="com.pratik.imagetap.Feedback77Test" time="0.039"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

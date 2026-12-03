@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.pratik.imagetap.Readability76Test" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-03T19:47:04" hostname="b76f7369a6f0" time="0.535">
+  <properties/>
+  <testcase name="homePinsBasicsAndGlobalBackup" classname="com.pratik.imagetap.Readability76Test" time="0.311"/>
+  <testcase name="recognitionHasSeparatePlaybackRowAndSaveRow" classname="com.pratik.imagetap.Readability76Test" time="0.069"/>
+  <testcase name="autoTapDialogHasNoGuideAndFixedBottomPlacement" classname="com.pratik.imagetap.Readability76Test" time="0.155"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

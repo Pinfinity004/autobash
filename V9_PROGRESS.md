@@ -1,6 +1,6 @@
 # AutoBash v9 development checkpoint
 
-Installable preview 9.0-preview1 / code 30. The full v9 roadmap remains in progress. See V9_RELEASE_NOTES.md for verified scope and limits.
+Reviewed integration beta 9.0-preview-Beta1 / code 31. The full v9 roadmap remains in progress. See V9_RELEASE_NOTES.md for verified scope and limits.
 
 ## Implemented in source in this checkpoint
 - Bounded 250-event in-memory diagnostics; consecutive duplicates suppressed.
@@ -11,10 +11,10 @@ Installable preview 9.0-preview1 / code 30. The full v9 roadmap remains in progr
 - Optional ambiguity lead over another target (0–25 score points).
 - Target tags and name/tag search.
 - Home readiness summary.
-- Pure regression cases passed under Java 17 for rules, frame identity, movement boundary and journal retention. 208 Android regression tests passed.
+- Pure regression cases passed under Java 17 for rules, frame identity, movement boundary and journal retention. 218 Android regression tests passed (including ten added Beta 1 cases).
 
 ## Remaining acceptance work
-Android build, 208 regression tests, native recognition suite and lint completed (0 errors, 156 warnings). Physical-device tests, warning remediation and all unchecked roadmap work remain. Desktop timings do not establish phone performance. Ambiguity currently compares returned matches across target entries, not multiple positions of the same template. Runtime cooldown history is intentionally in-memory in this checkpoint. Manual regenerated for this preview.
+See V9_RELEASE_NOTES.md and tests/release-beta1-evidence for current build, test and lint results. Physical-device tests, warning remediation and all unchecked roadmap work remain. Desktop timings do not establish phone performance. Ambiguity currently compares returned matches across target entries, not multiple positions of the same template. Runtime cooldown history is intentionally in-memory and clears on new session, Stop or process recreation; cancellation releases the affected target cooldown. Manual regenerated for this preview.
 
 ## Complete 44-item roadmap
 1 Region-first expanded search — pending

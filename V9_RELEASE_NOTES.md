@@ -1,48 +1,69 @@
-# AutoBash v9 Preview 1
+# AutoBash_V9_preview_Beta1
 
-Version: 9.0-preview1 | Android version code: 30 | Date: November 28, 2026
+Reviewed integration release · December 3, 2026
 
-This is an installable development preview, not the completed 44-item v9 upgrade. It preserves the existing AutoTap, SmartTap and Chrono Tap features and introduces the changes below. The full remaining roadmap is included in V9_PROGRESS.md in the source archive.
+Android version name: `9.0-preview-Beta1` · version code: `31`  
+Package: `com.pratik.imagetap.v7` · minimum Android: 11 (API 30)  
+Architectures: ARM64 and x86_64
 
-## Recognition and performance
+## Review verdict
 
-- Normal-frame preprocessing is shared across workers: resized pixels, grayscale, edges, regional accuracy map and blocked-area sums. Worker search state and template caches remain separate.
-- Worker jobs are assigned using measured search costs. Ownership is reconsidered every 16 full scans, preserving cache reuse between rebalances. Full-resolution tiny-target work remains per worker.
-- Per-target confirmation can inherit the global rule or require 1–5 distinct matching frames. One screenshot cannot confirm itself.
-- Per-target cooldown runs for 0–3600 seconds after an accepted dispatch. Cooling targets are skipped when selecting the highest eligible match. Cooldown state is in memory and resets if the service process is recreated.
-- Optional ambiguity margin requires the selected target score to exceed competing returned target scores by the configured number of points (0–25). This compares entries, not multiple locations of one image, and can block similar samples of the same object.
+The external agent's changes are mostly worthwhile maintenance improvements. They address real usability, allocation and recovery problems without replacing the recognition engine. They have been integrated with the corrections below. This beta retains the established AutoTap, SmartTap, Chrono Tap and concurrent Side action features. It is not completion of the full 44-item v9 roadmap.
 
-## Target lab and organization
+The supplied archive contains 18 changed production Java files relative to Preview 1. Its report describes five cycles, 212 tests and strict global-region validation. The actual archive contains the earlier 208 tests, lacks the named `QaFiveCycleRegressionTest.java`, and calls the permissive region decoder during backup validation. Therefore those report claims were not accepted as evidence for this build. The source and tests, not the report's claimed APK hash, are the basis for this release.
 
-- Image options → Test this target opens an offline screenshot test. It shows the best returned match box, score, threshold and pixel position, or the matcher diagnostic. No actions are dispatched.
-- Target lab tests expected size at screenshot resolution. It is not a complete replay of alternate-size search, live freshness, timing or confirmation.
-- Newly saved targets are appended using explicit persistent order, fixing inconsistent ordering when saves share a timestamp.
-- Add searchable tags to targets and search by name/tag from the collection. Clear a filter before drag-reordering.
-- Advanced recognition rules are expandable so the main editor remains simpler.
-- Preset and global exports retain the new target options. Existing archives without these fields use compatible defaults.
+## Changes accepted and refined
 
-## Diagnostics and UI
+| Area | Assessment and resulting behavior |
+| --- | --- |
+| Recognition cancellation | Kept the cancellation fix: remove the affected target's cooldown and consumed-frame marker when the current gesture is cancelled. Completion keeps cooldown. New session and Stop clear cooldown history. Global delay and confirmation still apply. |
+| Search | Kept matching counts, direct Clear filter, an accurate empty-results message and disabled-target labels. Filtered results remain non-draggable to avoid changing the wrong entry. |
+| Target editor | Kept numeric keyboards and field-specific validation. Invalid advanced rules expand their section and focus the offending input. |
+| Accessibility | Kept slider labels/live values, consistent bottom-navigation selection and active mask-tool indication. These improvements do not resolve every accessibility warning. |
+| Home setup | Kept a direct Enable Android access action, using a compact button instead of the proposed large card to preserve room for the three modes and Start session. |
+| Drawing | Kept reusable Paint, Path, RectF and Typeface objects. Reset the reusable mask path's fill rule before each edit and removed another small glyph allocation. |
+| Side timer | Kept 250 ms paused/idle polling and 50 ms playing/pending polling. This does not change the configured action interval. |
+| Gesture handler | Kept a shared main-thread handler for delivery and timeouts, cleared during service destruction. |
+| Target order | Kept explicit order files on preset/global restore and file-move fallback. Serialized order reads/writes/moves and removed unconditional deletion of AtomicFile's backup file. Newly created target files are not overwritten by the fallback. |
+| Backup validation | Connected the strict decoder to global staging and added strict checks for numeric types, 0–1 bounds, nonempty rectangles, integer accuracy 75–100, boolean exclusion and at most 20 regions. Invalid backups fail before installation. |
+| File operations | Kept missing-handler, missing-URI and missing-stream guards. Hardened global restore so the worker owns and closes staging files until installation completes, even when the Activity is destroyed. Avoids presenting completion UI on closed activities and duplicate operations. |
+| Branding/manual | Launcher and Accessibility service labels are AutoBash_V9_preview_Beta1. In-app branding stays compact as AutoBash / 9 Beta 1. The offline manual includes Beta 1 behavior and regenerated application source. |
 
-- Status and Settings → Session insights shows up to 250 in-memory events, including recognition and action-block messages. Consecutive identical messages are suppressed.
-- Export writes a text diagnostic report through Android's file picker. Screenshots and target images are not included. Export is explicit; Clear asks for confirmation.
-- Reading diagnostics or using the target lab blocks automation on the editor screen; AutoTap is paused.
-- Home displays a compact Android-access/actions readiness summary.
-- The in-app manual includes the preview changes and regenerated source reference.
+## Regression coverage added
+
+Eight new review tests cover field-specific validation and persistence, malformed global backups without data mutation, strict region types/ranges, explicit preset order, order files in all 21 restored slots, Home/navigation semantics, a missing diagnostics destination URI, and repeated lasso/erase/restore rendering.
+
+Two additional recognition-delivery tests cover cancellation releasing cooldown while completion retains it, and Stop clearing cooldown while ignoring late callbacks.
+
+Existing tests also exercise all modes, popup behavior, backup round trips, session recovery, image ordering, region rules, masks and frame freshness. Native desktop tests cover recognition and parallel execution separately from Android UI tests.
 
 ## Installation
 
-This is a development-signed debug build intended for preview testing. Install AutoBash_v9_Preview_1.apk over the previous AutoBash installation. The package identifier and signing identity are unchanged. Export a global backup first if you want a recoverable copy of your setup. Android 11/API 30 or newer is required; ARM64 and x86_64 libraries are included.
+1. Export a global backup from Settings → Back up or restore everything.
+2. Download `AutoBash_V9_preview_Beta1.apk` to your Android phone and open it. Allow installation from that downloader if Android asks.
+3. Install it over AutoBash Preview 1. The package and original development signing identity are retained; do not uninstall merely to upgrade, since uninstalling deletes local app data.
+4. Open AutoBash, verify the current mode and settings, and use Practice before running in another app. Enable Accessibility when prompted. AutoTap and Chrono Tap launch paused; SmartTap follows its existing scan behavior.
 
-Open the app and check Accessibility access after installation. If window capture is unavailable, toggle AutoBash's Accessibility service off and on once. SmartTap starts scanning; new AutoTap/Chrono sessions start paused as before. Android 14+ window capture can omit accessibility overlays; older fallback capture excludes the visible control areas.
+This is a development-signed, debuggable beta build. It is not a Play Store production release. A device already carrying a different signature may reject an in-place update. Android permissions are not transferred by imported backups.
 
-## Validation and practical limits
+## Limits and remaining work
 
-Final validation: Android build succeeded; 208 regression tests passed with no failures or skips; the native recognition suite passed. Android lint reported 0 errors and 156 warnings (including text localization, accessibility, synchronous preferences and drawing allocations). These warnings remain open; this is not a lint-clean stable release. The source archive includes test, lint and signature evidence. Native desktop testing covers exact/masked matching, tiny targets, changing backgrounds, exclusions, strongest-match selection, fresh verification, parallel parity, coverage, deduplication, cache reuse and cancellation.
+No physical Android phone or emulator was attached during this review. Automated tests cannot establish real-app gesture acceptance, OEM overlay behavior, battery consumption, thermal performance, or long-session reliability on your phone. Gesture completion means Android reported completion, not that the receiving application performed the intended action.
 
-Illustrative desktop 51-template fixture: preview warm median times were 405 ms (1 worker), 227 ms (2) and 127 ms (4). The separately run 7.7 baseline returned 587/224/170 ms. These runs were not a controlled phone benchmark and included variable background build load; they do not establish a guaranteed percentage improvement or phone scan rate. Tracking tests also passed.
+The external changes mostly reduce overhead and improve reliability/UI. They do not add a new recognition algorithm, OCR or semantic understanding. No new phone-speed or battery-life improvement is claimed. Highest-score selection, confirmation, masks, region exclusions, workload balancing and screenshot testing remain as described in Preview 1.
 
-No physical phone was available. Real compositor behavior, OEM Accessibility restrictions, battery use, thermal throttling, long sessions, OCR and action success in other apps are not certified by these tests. Android gesture completion is not proof that the receiving app accepted the input.
+The remaining v9 roadmap, including a shared scheduler overhaul, automatic worker tuning, conditional timelines, outcome verification, sample groups and broader UI work, remains documented in `V9_PROGRESS.md`. The original external QA report is included as historical input, explicitly not the final validation record.
 
-## Still outstanding from the requested v9 scope
+## Final verified results
 
-The full shared scheduler overhaul, OCR/semantic recognition, negative examples and sample groups, automatic worker tuning, changed-area reuse, adaptive pulse, conditional/wait-until timelines, outcome verification/retry branches, reusable sequences, multiple Side timers, application profiles, multi-match policies, expanded undo, popup snapping/locking, bulk editing, import merging and the broader UI overhaul are not included in this preview. Existing partial support is not counted as completion of these items.
+- Android build: successful.
+- Android regression tests: 218 passed; 0 failed, 0 errors, 0 skipped.
+- Native desktop recognition suite: passed, including 30 hybrid parity cases and 0/1/51/500-target ordering coverage.
+- Lint: 0 errors; 143 warnings (Preview 1 had 156). Warnings remain open; this is not a warning-free stable release.
+- APK signature: verified against the original development certificate.
+- Packaged manual: byte-for-byte identical to the regenerated source manual.
+- Physical phone/emulator: none connected; not tested.
+
+APK SHA-256: `c03ded9ea5f135aba4f8b7a444ac535fb9873fc79e658e159c0e7dd16d929d22`
+
+Lint categories: ApplySharedPref: 18, UnusedAttribute: 1, DataExtractionRules: 1, ObsoleteSdkInt: 1, StaticFieldLeak: 1, MonochromeLauncherIcon: 1, ViewConstructor: 8, ClickableViewAccessibility: 14, SetTextI18n: 95, RtlHardcoded: 3.
