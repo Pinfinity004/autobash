@@ -1,0 +1,5 @@
+package com.pratik.imagetap;
+public class V9PolicyTest {
+ static void check(boolean ok){if(!ok)throw new AssertionError();}
+ public static void main(String[] args){check(DecisionPolicy.frames(0,true)==2);check(DecisionPolicy.frames(0,false)==1);check(DecisionPolicy.frames(5,true)==5);check(!DecisionPolicy.cooling(1000,-1,100));check(DecisionPolicy.cooling(1000,950,100));check(!DecisionPolicy.cooling(1050,950,100));check(DecisionPolicy.ambiguous(98,97,2));check(!DecisionPolicy.ambiguous(98,96,2));check(!DecisionPolicy.ambiguous(98,Double.NEGATIVE_INFINITY,2));TapConfirmation t=new TapConfirmation();for(int i=1;i<=5;i++)check(t.observe(0,10,10,i,5)==i);check(t.observe(0,10,10,5,5)==5);check(t.observe(0,28,10,6,5)==1);SessionJournal j=new SessionJournal();for(int i=0;i<300;i++)j.add(i,"state","event"+i);check(!j.report().contains("event49\n"));check(j.report().contains("event299"));j.clear();check(!j.report().contains("event299"));System.out.println("PASS v9: frames, cooldown boundaries, ambiguity, duplicate-frame rejection, movement reset, bounded journal");}
+}

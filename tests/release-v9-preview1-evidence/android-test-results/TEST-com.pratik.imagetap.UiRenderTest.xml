@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.pratik.imagetap.UiRenderTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-28T16:01:28" hostname="345a8b752517" time="1.308">
+  <properties/>
+  <testcase name="pulseFadesAndGuidesCanBeDisabled" classname="com.pratik.imagetap.UiRenderTest" time="0.042"/>
+  <testcase name="compactScreen" classname="com.pratik.imagetap.UiRenderTest" time="0.102"/>
+  <testcase name="renderTabsAndCheckActions" classname="com.pratik.imagetap.UiRenderTest" time="0.437"/>
+  <testcase name="renderFocusAndPulse" classname="com.pratik.imagetap.UiRenderTest" time="0.11"/>
+  <testcase name="renderRegionEditor" classname="com.pratik.imagetap.UiRenderTest" time="0.119"/>
+  <testcase name="renderPopulatedImagesAndCrop" classname="com.pratik.imagetap.UiRenderTest" time="0.242"/>
+  <testcase name="pulseSliderUsesSecondsAndClampsToRange" classname="com.pratik.imagetap.UiRenderTest" time="0.164"/>
+  <testcase name="floatingPanelCollapses" classname="com.pratik.imagetap.UiRenderTest" time="0.092"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

@@ -7,6 +7,16 @@
 <p align="center"><b>It sees the button. It presses it.</b></p>
 
 <p align="center">
+<img alt="preview" src="https://img.shields.io/badge/status-development%20preview-FF8A3D?style=flat-square">
+</p>
+
+<p align="center">
+<b>9.0-preview1</b> — an installable preview of the v9 work in progress, not the finished release.
+AutoTap, SmartTap and Chrono Tap all still work; the remaining v9 roadmap is tracked in
+<a href="V9_PROGRESS.md">V9_PROGRESS.md</a>.
+</p>
+
+<p align="center">
 Show AutoBash an image — a skip button, a close cross, a play control, a stubborn
 dialog — and it finds that exact thing on your screen, then acts on it. Tap. Swipe.
 Back. Home.
@@ -17,11 +27,11 @@ On-device. No account. No cloud. <b>No internet permission at all.</b>
 </p>
 
 <p align="center">
-<img alt="version" src="https://img.shields.io/badge/version-7.7-FFD166?style=flat-square">
+<img alt="version" src="https://img.shields.io/badge/version-9.0--preview1-FFD166?style=flat-square">
 <img alt="android" src="https://img.shields.io/badge/Android-11%2B-3DDC84?style=flat-square&logo=android&logoColor=white">
 <img alt="java" src="https://img.shields.io/badge/Java-17-ED8B00?style=flat-square&logo=openjdk&logoColor=white">
 <img alt="opencv" src="https://img.shields.io/badge/OpenCV-4.12.0-5C3EE8?style=flat-square&logo=opencv&logoColor=white">
-<img alt="tests" src="https://img.shields.io/badge/tests-200%20passing-2ea44f?style=flat-square">
+<img alt="tests" src="https://img.shields.io/badge/tests-208%20passing-2ea44f?style=flat-square">
 <img alt="network" src="https://img.shields.io/badge/network-none-critical?style=flat-square">
 <img alt="license" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square">
 </p>
@@ -58,6 +68,9 @@ candidate before anything is touched.
 | 💾 **Survives death** | Session checkpoints keep your action count, timed-plan progress and floating controls across a process kill. |
 | 📖 **Offline manual** | A searchable 18-chapter reference inside the app — setup, all modes, timing, masks, exact scoring, capture, recovery and troubleshooting. |
 | 🪟 **Overlay-free capture** | On Android 14+ the service captures the focused window without its own floating controls, instead of hiding and restoring them on every scan. |
+| 🔬 **Target lab** | Test any saved target against a screenshot offline — match box, score, threshold and pixel position, with no action dispatched. |
+| ⏱️ **Per-target rules** | Each target can inherit the global confirmation rule or demand 1–5 frames, cool down for up to an hour, and need an ambiguity margin over its rivals. |
+| 🩺 **Session insights** | Up to 250 in-memory events, exportable as a text report, so you can see why something did — or did not — fire. |
 | 🗄️ **Whole-app backup** | Export all 7 actions × 3 preset slots — images, regions, timelines and Auto Tap layouts — into one file, and restore it on another phone. |
 | 🤖 **Auto Tap** | Up to 20 numbered targets on a timer with play/pause, saved layouts and an on-device tap test — no image detection at all. |
 | 🎨 **Actually designed** | Cream-and-navy, a hand-drawn circuit brain, pulsing nerve background, resizable floating controls. |
@@ -90,7 +103,7 @@ position is a wrong tap, and wrong taps are worse than no taps.
 
 Grab the APK from **[Releases](https://github.com/Pinfinity004/autobash/releases)**.
 
-1. Install `AutoBash_7.7.apk` (allow install from unknown sources).
+1. Install `AutoBash_v9_Preview_1.apk` (allow install from unknown sources).
 2. Open AutoBash and follow the **Android access** card on Home → enable **AutoBash recognition**.
 3. Add a target: screenshot → crop the thing you want → confirm.
 4. Start a session. **Leave Tap on detection off for the first minute** and just watch the
@@ -122,11 +135,11 @@ Releases, not in the tree.
 |---|---|
 | `applicationId` | `com.pratik.imagetap.v7` |
 | `namespace` | `com.pratik.imagetap` |
-| Version | `7.7` (code `29`) |
+| Version | `9.0-preview1` (code `30`) |
 | minSdk / target / compile | 30 / 35 / 35 |
 | Android Gradle Plugin | 8.9.2 |
 | Vision | `org.opencv:opencv:4.12.0` |
-| Tests | 200 passing |
+| Tests | 208 passing |
 
 ```
 app/src/main/java/com/pratik/imagetap/
@@ -145,16 +158,17 @@ app/src/main/java/com/pratik/imagetap/
 
 | | |
 |---|---|
-| [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Version history, 0.x → 7.7 |
+| [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Version history, 0.x → 9.0-preview1 |
 | [`docs/HISTORY.md`](docs/HISTORY.md) | Original release index |
-| [`AUTOBASH_7.7.md`](AUTOBASH_7.7.md) | Current release notes |
+| [`V9_RELEASE_NOTES.md`](V9_RELEASE_NOTES.md) | Current release notes |
 | [`VALIDATION.md`](VALIDATION.md) | Test and lint results per release |
 | [`REVIEW.md`](REVIEW.md) | A candid review of what works and what does not |
 | [`docs/RECOVERY_STATUS.md`](docs/RECOVERY_STATUS.md) | Provenance of this source tree |
 
 ## Honest limits
 
-- **No device testing was performed.** All 200 tests are automated (Robolectric + JVM +
+- **This is a preview.** Part of the 44-item v9 scope is not implemented yet; see `V9_PROGRESS.md`.
+- **No device testing was performed.** All 208 tests are automated (Robolectric + JVM +
   native OpenCV). Real phones behave differently: OEM battery managers kill accessibility
   services, secure windows refuse screenshots, and gesture delivery is not guaranteed.
 - **A match is not an intention.** Finding a shape that looks like a skip button does not

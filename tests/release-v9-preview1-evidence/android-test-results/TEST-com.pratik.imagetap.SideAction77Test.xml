@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.pratik.imagetap.SideAction77Test" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-28T16:01:27" hostname="345a8b752517" time="0.32">
+  <properties/>
+  <testcase name="workerRequestIsBoundedByFrameMemoryAndTargets" classname="com.pratik.imagetap.SideAction77Test" time="0.015"/>
+  <testcase name="screenBlockPausesWithoutCatchup" classname="com.pratik.imagetap.SideAction77Test" time="0.161"/>
+  <testcase name="sideWaitsForPrimaryAndKeepsMarkerVisible" classname="com.pratik.imagetap.SideAction77Test" time="0.04"/>
+  <testcase name="completionRelativeTimerNeverCatchesUp" classname="com.pratik.imagetap.SideAction77Test" time="0.014"/>
+  <testcase name="pausePreservesRemainingAndFailureRequiresExplicitPlay" classname="com.pratik.imagetap.SideAction77Test" time="0.013"/>
+  <testcase name="intervalBoundsRejectInvalid" classname="com.pratik.imagetap.SideAction77Test" time="0.013"/>
+  <testcase name="timedOutCallbackNeverCountsOrRestarts" classname="com.pratik.imagetap.SideAction77Test" time="0.057"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

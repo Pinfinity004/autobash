@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.pratik.imagetap.TargetOrder71Test" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-28T16:01:07" hostname="345a8b752517" time="4.929">
+  <properties/>
+  <testcase name="crossPagePositionControlMovesImage39ToFirst" classname="com.pratik.imagetap.TargetOrder71Test" time="4.719"/>
+  <testcase name="staleMoveCannotOverwriteSavedOrder" classname="com.pratik.imagetap.TargetOrder71Test" time="0.026"/>
+  <testcase name="copiesAndExportsInDisplayOrderAndIsolatesSlotsAndActions" classname="com.pratik.imagetap.TargetOrder71Test" time="0.047"/>
+  <testcase name="droppingLastTileOnFirstMovesAndCancelledDragDoesNot" classname="com.pratik.imagetap.TargetOrder71Test" time="0.105"/>
+  <testcase name="movesBothDirectionsWithoutChangingIdentityAndAppendsNewImages" classname="com.pratik.imagetap.TargetOrder71Test" time="0.031"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

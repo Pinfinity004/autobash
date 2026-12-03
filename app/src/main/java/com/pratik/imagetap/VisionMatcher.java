@@ -79,6 +79,8 @@ public final class VisionMatcher {
             edges=new Mat();Imgproc.Canny(gray,edges,50,120);
             baseAccuracy=TapTiming.similarity(fallback);
         }
+        /** Fork immutable frame data; per-worker scratch/search state and caches stay isolated. */
+        Frame(Frame seed,Cache cache){this.cache=cache;ownsCache=false;areas=seed.areas;original=new Mat(seed.original,new Rect(0,0,seed.originalW,seed.originalH));originalW=seed.originalW;originalH=seed.originalH;factor=seed.factor;width=seed.width;height=seed.height;rgba=new Mat(seed.rgba,new Rect(0,0,width,height));gray=new Mat(seed.gray,new Rect(0,0,width,height));edges=new Mat(seed.edges,new Rect(0,0,width,height));pixels=seed.pixels;map=seed.map;blocked=seed.blocked;baseAccuracy=seed.baseAccuracy;}
         final int baseAccuracy;
         int accuracy(int x,int y,int w,int h){return map==null?baseAccuracy:map[Math.min(height-1,y+h/2)*width+Math.min(width-1,x+w/2)];}
         boolean allowed(int x,int y,int w,int h){

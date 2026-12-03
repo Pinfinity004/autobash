@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.pratik.imagetap.Navigation77Test" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-28T16:01:22" hostname="345a8b752517" time="0.638">
+  <properties/>
+  <testcase name="sideDialogExposesTimerAndActions" classname="com.pratik.imagetap.Navigation77Test" time="0.143"/>
+  <testcase name="servicePickerIsDarkOnLightDevice" classname="com.pratik.imagetap.Navigation77Test" time="0.072"/>
+  <testcase name="threeModesAndCompactNavigation" classname="com.pratik.imagetap.Navigation77Test" time="0.104"/>
+  <testcase name="workerAndSideConfigExportWithoutRuntimeState" classname="com.pratik.imagetap.Navigation77Test" time="0.017"/>
+  <testcase name="modeSelectionControlsPracticeAndLaunchSetup" classname="com.pratik.imagetap.Navigation77Test" time="0.302"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

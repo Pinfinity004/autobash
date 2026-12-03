@@ -1,0 +1,19 @@
+{
+  "version": "9.0-preview1",
+  "versionCode": 30,
+  "android_tests": 208,
+  "failures": 0,
+  "skipped": 0,
+  "lint_errors": 0,
+  "lint_warnings": 156,
+  "native_suite": "passed",
+  "manual_matches_apk": true,
+  "apk_sha256": "529cf874929ac26e055c1aa292c3ad61ccc1e03f8d7191b319bc6760b7d7f579",
+  "native_libraries": [
+    "lib/arm64-v8a/libc++_shared.so",
+    "lib/arm64-v8a/libopencv_java4.so",
+    "lib/x86_64/libc++_shared.so",
+    "lib/x86_64/libopencv_java4.so"
+  ],
+  "physical_device_tested": false
+}

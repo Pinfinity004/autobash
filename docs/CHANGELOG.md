@@ -4,6 +4,27 @@ Reconstructed from the build transcript of the original ChatGPT session
 (2026-10-22 → 2026-10-28). Early versions were not individually tagged, so the
 0.x/ImageTap rows are grouped.
 
+## AutoBash 9.0-preview1 — 2026-11-28
+
+First installable preview of the v9 work, version code 30. AutoTap, SmartTap and Chrono Tap
+are preserved; the remaining 44-item roadmap lives in `V9_PROGRESS.md`.
+
+- Normal-frame preprocessing — resized pixels, grayscale, edges, regional accuracy map and
+  blocked-area sums — is shared across workers. Worker jobs are assigned by measured search
+  cost and rebalanced every 16 full scans, preserving cache reuse.
+- Per-target confirmation (inherit the global rule, or require 1–5 distinct matching frames),
+  per-target cooldown of 0–3600 s, and an optional ambiguity margin of 0–25 points over
+  competing targets.
+- **Target lab**: Image options → *Test this target* runs an offline screenshot test showing
+  the best match box, score, threshold and pixel position, dispatching nothing.
+- Explicit persistent target order, searchable tags, and expandable advanced recognition
+  rules so the main editor stays readable.
+- **Session insights**: up to 250 in-memory events with consecutive duplicates suppressed,
+  exportable as a text report. Reading diagnostics blocks automation on that screen.
+- Compact Android-access/actions readiness summary on Home; regenerated offline manual.
+- 208 automated tests passed; lint 0 errors / 156 warnings. Not lint-clean, and not a
+  physical-device test.
+
 ## AutoBash 7.7 — November 2026
 
 - Routine screenshot capture no longer hides and restores the floating controls. On Android

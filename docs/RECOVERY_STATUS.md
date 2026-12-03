@@ -2,7 +2,7 @@
 
 ## Where this tree came from
 
-This repository is the contents of **`AutoBash_7.7_Source.zip`**, the source artifact
+This repository is the contents of **`AutoBash_v9_Preview_1_Source.zip`**, the source artifact
 produced by the original build session and downloaded from its file library on
 2026-10-27. It is byte-for-byte that archive — not a reconstruction.
 
@@ -14,12 +14,12 @@ Archive integrity at import:
 
 | | |
 |---|---|
-| Entries | 491 |
-| Uncompressed | 8,095,071 bytes |
-| Java sources | 110 |
-| Resource XML | 268 |
+| Entries | 539 |
+| Uncompressed | 8,872,211 bytes |
+| Java sources | 117 |
+| Resource XML | 296 |
 | Gradle wrapper jar | present (43,583 bytes) |
-| Version notes | `AUTOBASH_6.5.md` … `AUTOBASH_7.7.md`, plus `TAP_FIX_6.4.1.md` |
+| Version notes | `AUTOBASH_6.5.md` … `V9_RELEASE_NOTES.md`, `V9_PROGRESS.md`, plus `TAP_FIX_6.4.1.md` |
 
 ## Verified from the archive itself
 
@@ -27,12 +27,12 @@ Archive integrity at import:
 |---|---|
 | `applicationId` | `com.pratik.imagetap.v7` |
 | `namespace` | `com.pratik.imagetap` |
-| `versionName` | `7.7` |
-| `versionCode` | `29` |
+| `versionName` | `9.0-preview1` |
+| `versionCode` | `30` |
 | minSdk / target / compile | 30 / 35 / 35 |
 | Android Gradle Plugin | 8.9.2 |
 | OpenCV | `org.opencv:opencv:4.12.0` |
-| Tests (as reported in `USABILITY_7.7.md`) | 200 passed |
+| Tests (as reported in `V9_RELEASE_NOTES.md`) | 208 passed |
 
 Note that `applicationId` (`…v7`) differs from `namespace` (`…imagetap`). That is
 intentional in the archive and is why the app can install alongside older builds.
@@ -58,7 +58,7 @@ Four changes, all outside the app source:
 
 ## Known limitations, from the archive's own notes
 
-`USABILITY_7.7.md` states: *"Automated checks do not replace testing on your phone. Final
+`V9_RELEASE_NOTES.md` states: *"Automated checks do not replace testing on your phone. Final
 automated result: 155 tests passed. Build and lint completed; no physical-device test
 performed."* `VALIDATION.md` records the same caveat for earlier releases — physical-phone
 file-provider and capture behaviour was never verified.

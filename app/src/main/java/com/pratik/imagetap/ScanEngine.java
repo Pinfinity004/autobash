@@ -23,29 +23,30 @@ final class ScanEngine implements AutoCloseable {
   public void close(){executor.shutdown();cache.close();for(Mat m:images.values())m.release();images.clear();}
  }
  private final Lane[] lanes;
- private long scanTurn;
+ private final Map<String,Integer> owners=new HashMap<>();private long scanTurn;private final java.util.concurrent.ConcurrentHashMap<String,Long> measuredCosts=new java.util.concurrent.ConcurrentHashMap<>();
  ScanEngine(int count){lanes=new Lane[Math.max(1,Math.min(32,count))];for(int i=0;i<lanes.length;i++)lanes[i]=new Lane(48L*1024*1024/lanes.length);}
  int workers(){return lanes.length;}
  Result scan(Mat original,List<Job> jobs,int accuracy,List<RegionRules.Region> regions,boolean hybrid,boolean alternate,BooleanSupplier cancelled,IntConsumer progress){
   long started=System.nanoTime();VisionMatcher.Hit[] hits=new VisionMatcher.Hit[jobs.size()];boolean[] checked=new boolean[jobs.size()];
   Map<String,List<Integer>> groups=new TreeMap<>();for(int i=0;i<jobs.size();i++)groups.computeIfAbsent(jobs.get(i).group(),k->new ArrayList<>()).add(i);
   List<List<List<Integer>>> assignments=new ArrayList<>();for(int i=0;i<lanes.length;i++)assignments.add(new ArrayList<>());
-  for(Map.Entry<String,List<Integer>> e:groups.entrySet())assignments.get(Math.floorMod(e.getKey().hashCode(),lanes.length)).add(e.getValue());
+  measuredCosts.keySet().retainAll(groups.keySet());List<String> groupKeys=new ArrayList<>(groups.keySet());if(scanTurn%16==0||!owners.keySet().equals(groups.keySet())){int[] allocation=WorkBalancer.assign(groupKeys,measuredCosts,lanes.length);owners.clear();for(int i=0;i<groupKeys.size();i++)owners.put(groupKeys.get(i),allocation[i]);}for(String key:groupKeys)assignments.get(owners.get(key)).add(groups.get(key));
   // Stable content order preserves cache ownership and decouples scan priority from the grid.
   // Interleave distant entries, then rotate the starting position every pulse (including cancelled scans).
   long turn=scanTurn++;for(List<List<Integer>> batch:assignments){List<List<Integer>> ordered=new ArrayList<>(batch);int size=batch.size();if(size<2)continue;int stride=size/2+1;while(gcd(stride,size)!=1)stride++;int offset=(int)Math.floorMod(turn,size);for(int i=0;i<size;i++)batch.set(i,ordered.get((offset+i*stride)%size));}
+  VisionMatcher.Frame shared=new VisionMatcher.Frame(new Mat(original,new Rect(0,0,original.cols(),original.rows())),720,accuracy,regions);
   java.util.concurrent.atomic.AtomicInteger done=new java.util.concurrent.atomic.AtomicInteger();List<Future<String>> tasks=new ArrayList<>();
   for(int n=0;n<lanes.length;n++){final Lane lane=lanes[n];final List<List<Integer>> batch=assignments.get(n);if(batch.isEmpty())continue;
    tasks.add(lane.executor.submit(()->{
-    try(VisionMatcher.Frame frame=new VisionMatcher.Frame(new Mat(original,new Rect(0,0,original.cols(),original.rows())),720,accuracy,regions,lane.cache)){
+    try(VisionMatcher.Frame frame=new VisionMatcher.Frame(shared,lane.cache)){
      frame.hybrid=hybrid;frame.cancelled=cancelled;VisionMatcher.Frame fine=null;
-     try{for(List<Integer> ids:batch){if(cancelled.getAsBoolean())break;Job job=jobs.get(ids.get(0));Mat template=lane.image(job);VisionMatcher.Hit hit=null;
+     try{for(List<Integer> ids:batch){if(cancelled.getAsBoolean())break;Job job=jobs.get(ids.get(0));long jobStart=System.nanoTime();Mat template=lane.image(job);VisionMatcher.Hit hit=null;
       if(template!=null){VisionMatcher.Frame chosen=frame;if(Math.min(template.cols(),template.rows())*job.scale*frame.factor<24){if(fine==null){fine=new VisionMatcher.Frame(new Mat(original,new Rect(0,0,original.cols(),original.rows())),original.cols(),accuracy,regions,lane.cache);fine.hybrid=hybrid;fine.cancelled=cancelled;}chosen=fine;}
        hit=VisionMatcher.findExpected(chosen,template,job.previous,job.scale,job.area);
        if(alternate&&(hit==null||hit.score<100)){VisionMatcher.Hit scaled=VisionMatcher.find(chosen,template,null,Long.MAX_VALUE,job.scale,job.area);if(scaled!=null&&(hit==null||scaled.score>hit.score))hit=scaled;}
        if(chosen!=frame)frame.observe(chosen.closest,chosen.closestRequired,chosen.strictMismatch);
       }
-      for(int id:ids){hits[id]=hit;checked[id]=true;}progress.accept(done.addAndGet(ids.size()));
+      long observed=Math.max(1,System.nanoTime()-jobStart);measuredCosts.merge(job.group(),observed,(old,value)->old/2+value/2);for(int id:ids){hits[id]=hit;checked[id]=true;}progress.accept(done.addAndGet(ids.size()));
      }return frame.diagnostic();}finally{if(fine!=null)fine.close();}
     }
    }));
@@ -54,7 +55,7 @@ final class ScanEngine implements AutoCloseable {
   // Always join every native worker before releasing the input or its caches, even on failure.
   boolean interrupted=false;
   for(Future<String> f:tasks){for(;;)try{String d=f.get();if(!d.equals("No close match"))diagnostic=d;break;}catch(InterruptedException e){interrupted=true;}catch(ExecutionException e){failure=new IllegalStateException("Recognition worker failed",e.getCause());break;}}
-  if(interrupted)Thread.currentThread().interrupt();if(failure!=null)throw failure;
+  shared.close();if(interrupted)Thread.currentThread().interrupt();if(failure!=null)throw failure;
   return new Result(hits,checked,groups.size(),tasks.size(),(System.nanoTime()-started)/1000000,diagnostic);
  }
  static int gcd(int a,int b){while(b!=0){int next=a%b;a=b;b=next;}return a;}

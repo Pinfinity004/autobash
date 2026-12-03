@@ -4,6 +4,8 @@
     <application android:extractNativeLibs="true" android:theme="@style/AppTheme" android:label="AutoBash" android:icon="@mipmap/ic_launcher" android:allowBackup="false" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
         <activity android:name=".GlobalTransferActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+        <activity android:name=".TargetLabActivity" android:exported="false"/>
+        <activity android:name=".DiagnosticsActivity" android:exported="false"/>
         <activity android:name=".ManualActivity" android:exported="false"/>
         <activity android:name=".PracticeActivity" android:exported="false"/>
         
