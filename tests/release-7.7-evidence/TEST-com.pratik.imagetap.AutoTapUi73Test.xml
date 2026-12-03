@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.pratik.imagetap.AutoTapUi73Test" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-10-30T03:21:10" hostname="fda85603f168" time="1.501">
+  <properties/>
+  <testcase name="fastestPresetClearsIndividualOverrides" classname="com.pratik.imagetap.AutoTapUi73Test" time="0.334"/>
+  <testcase name="homeAndDrawerExposeDedicatedSection" classname="com.pratik.imagetap.AutoTapUi73Test" time="0.14"/>
+  <testcase name="landscapeKeepsPlayStopAboveScrollableDetails" classname="com.pratik.imagetap.AutoTapUi73Test" time="0.08"/>
+  <testcase name="numberPickerAppliesTwoTargets" classname="com.pratik.imagetap.AutoTapUi73Test" time="0.103"/>
+  <testcase name="layoutsRetainCoordinatesTimingAndNames" classname="com.pratik.imagetap.AutoTapUi73Test" time="0.025"/>
+  <testcase name="settingsChangedDuringPendingTapApplyAfterCompletion" classname="com.pratik.imagetap.AutoTapUi73Test" time="0.105"/>
+  <testcase name="openingAutoTapStopsRecognitionAndOnlyOnePanelExists" classname="com.pratik.imagetap.AutoTapUi73Test" time="0.105"/>
+  <testcase name="fastestUsesOneMillisecondAndRemovesTouchableMarkers" classname="com.pratik.imagetap.AutoTapUi73Test" time="0.068"/>
+  <testcase name="testPadCountsActualReceivedTouches" classname="com.pratik.imagetap.AutoTapUi73Test" time="0.072"/>
+  <testcase name="targetUnderMenuCannotTapControls" classname="com.pratik.imagetap.AutoTapUi73Test" time="0.056"/>
+  <testcase name="recoveryRetainsProgressButAlwaysStartsPaused" classname="com.pratik.imagetap.AutoTapUi73Test" time="0.093"/>
+  <testcase name="resizedControlsPreserveTargetsAndProgress" classname="com.pratik.imagetap.AutoTapUi73Test" time="0.117"/>
+  <testcase name="stopRemovesControlsAndLateCallbackCannotRestart" classname="com.pratik.imagetap.AutoTapUi73Test" time="0.084"/>
+  <testcase name="numberTwoCreatesTwoIndependentDraggableTargets" classname="com.pratik.imagetap.AutoTapUi73Test" time="0.091"/>
+  <testcase name="invalidAndUnknownLayoutsDoNotSilentlyReplaceSavedData" classname="com.pratik.imagetap.AutoTapUi73Test" time="0.023"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

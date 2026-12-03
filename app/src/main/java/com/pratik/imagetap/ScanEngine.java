@@ -16,14 +16,15 @@ final class ScanEngine implements AutoCloseable {
   Result(VisionMatcher.Hit[] hits,boolean[] checked,int unique,int workers,long millis,String diagnostic){this.hits=hits;this.checked=checked;this.unique=unique;this.workers=workers;this.millis=millis;this.diagnostic=diagnostic;}
  }
  static final class Lane implements AutoCloseable {
-  final ExecutorService executor=Executors.newSingleThreadExecutor();final VisionMatcher.Cache cache=new VisionMatcher.Cache();
+  final ExecutorService executor=Executors.newSingleThreadExecutor();final VisionMatcher.Cache cache;
+  final long budget;Lane(long budget){this.budget=budget;cache=new VisionMatcher.Cache(budget);}
   final LinkedHashMap<String,Mat> images=new LinkedHashMap<>(32,.75f,true);long bytes;
-  Mat image(Job job){Mat m=images.get(job.key);if(m!=null)return m;m=job.loader.get();if(m==null)return null;images.put(job.key,m);bytes+=m.total()*m.elemSize();while(images.size()>500||bytes>24L*1024*1024){String key=images.keySet().iterator().next();if(key.equals(job.key))break;Mat old=images.remove(key);cache.clear();bytes-=old.total()*old.elemSize();old.release();}return m;}
+  Mat image(Job job){Mat m=images.get(job.key);if(m!=null)return m;m=job.loader.get();if(m==null)return null;images.put(job.key,m);bytes+=m.total()*m.elemSize();while(images.size()>500||bytes>budget){String key=images.keySet().iterator().next();if(key.equals(job.key))break;Mat old=images.remove(key);cache.clear();bytes-=old.total()*old.elemSize();old.release();}return m;}
   public void close(){executor.shutdown();cache.close();for(Mat m:images.values())m.release();images.clear();}
  }
  private final Lane[] lanes;
  private long scanTurn;
- ScanEngine(int count){lanes=new Lane[Math.max(1,Math.min(4,count))];for(int i=0;i<lanes.length;i++)lanes[i]=new Lane();}
+ ScanEngine(int count){lanes=new Lane[Math.max(1,Math.min(32,count))];for(int i=0;i<lanes.length;i++)lanes[i]=new Lane(48L*1024*1024/lanes.length);}
  int workers(){return lanes.length;}
  Result scan(Mat original,List<Job> jobs,int accuracy,List<RegionRules.Region> regions,boolean hybrid,boolean alternate,BooleanSupplier cancelled,IntConsumer progress){
   long started=System.nanoTime();VisionMatcher.Hit[] hits=new VisionMatcher.Hit[jobs.size()];boolean[] checked=new boolean[jobs.size()];

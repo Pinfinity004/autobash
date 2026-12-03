@@ -44,7 +44,7 @@ final class RegionEditor extends LinearLayout {
         TextView value=new TextView(getContext());value.setText(region.excluded?"Excluded from recognition":"Accuracy: "+region.accuracy+"%");form.addView(value);SeekBar slider=new SeekBar(getContext());slider.setMax(25);slider.setProgress(region.accuracy-75);slider.setEnabled(!region.excluded);form.addView(slider);
         exclude.setOnCheckedChangeListener((b,on)->{slider.setEnabled(!on);value.setText(on?"Excluded from recognition":"Accuracy: "+(75+slider.getProgress())+"%");});
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}public void onProgressChanged(SeekBar s,int p,boolean user){value.setText("Accuracy: "+(75+p)+"%");}});
-        AlertDialog.Builder dialog=new AlertDialog.Builder(getContext()).setTitle(index<0?"New screen area":"Area "+(index+1)).setView(form).setPositiveButton(index<0?"Add area":"Apply",(d,w)->{
+        AlertDialog.Builder dialog=Ui.dialog(getContext()).setTitle(index<0?"New screen area":"Area "+(index+1)).setView(form).setPositiveButton(index<0?"Add area":"Apply",(d,w)->{
             RegionRules.Region updated=new RegionRules.Region(region.left,region.top,region.right,region.bottom,75+slider.getProgress(),exclude.isChecked());if(index<0)areas.add(updated);else areas.set(index,updated);preview.selection.setEmpty();refresh();
         }).setNegativeButton("Cancel",null);
         if(index>=0)dialog.setNeutralButton("Delete",(d,w)->{areas.remove(index);refresh();});

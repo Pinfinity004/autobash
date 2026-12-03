@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.pratik.imagetap.Recovery72Test" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-10-30T03:21:21" hostname="fda85603f168" time="0.537">
+  <properties/>
+  <testcase name="repeatedConnectionDoesNotRestartRunningSession" classname="com.pratik.imagetap.Recovery72Test" time="0.063"/>
+  <testcase name="abruptLossRetainsCountLatchesPauseAndPosition" classname="com.pratik.imagetap.Recovery72Test" time="0.082"/>
+  <testcase name="corruptCheckpointRecoversPausedRatherThanAutoReplay" classname="com.pratik.imagetap.Recovery72Test" time="0.059"/>
+  <testcase name="unfinishedActionRecoversPausedAtSameStep" classname="com.pratik.imagetap.Recovery72Test" time="0.052"/>
+  <testcase name="stopCannotBeResurrectedAndExplicitRestartResetsCount" classname="com.pratik.imagetap.Recovery72Test" time="0.087"/>
+  <testcase name="timedServiceRecoveryUsesRunningPlanNotLaterEditedPlan" classname="com.pratik.imagetap.Recovery72Test" time="0.08"/>
+  <testcase name="timelineRecoveryRetainsStepAndDoesNotCountDowntime" classname="com.pratik.imagetap.Recovery72Test" time="0.017"/>
+  <testcase name="targetRefreshDoesNotRearmUnchangedTarget" classname="com.pratik.imagetap.Recovery72Test" time="0.056"/>
+  <testcase name="manualPauseFreezesRestoredTimeline" classname="com.pratik.imagetap.Recovery72Test" time="0.023"/>
+  <testcase name="generalTimersKeepIndependentRemainingIntervals" classname="com.pratik.imagetap.Recovery72Test" time="0.017"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

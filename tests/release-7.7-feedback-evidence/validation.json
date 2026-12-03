@@ -1,0 +1,20 @@
+{
+  "tests": {
+    "tests": 198,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "lint": {
+    "Warning": 162
+  },
+  "apk_sha256": "0bfa714730279c6311e050cf71cf1c9274a3df39683c141d78f41f81fa8e0380",
+  "native_libraries": [
+    "lib/arm64-v8a/libc++_shared.so",
+    "lib/arm64-v8a/libopencv_java4.so",
+    "lib/x86_64/libc++_shared.so",
+    "lib/x86_64/libopencv_java4.so"
+  ],
+  "versionCode": 28,
+  "versionName": "7.7"
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.pratik.imagetap.SessionPresetTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-10-30T21:00:48" hostname="81913d2964de" time="0.351">
+  <properties/>
+  <testcase name="invalidSaveDoesNotReplaceSlot" classname="com.pratik.imagetap.SessionPresetTest" time="0.021"/>
+  <testcase name="finishingQuickEditorPreservesManualPause" classname="com.pratik.imagetap.SessionPresetTest" time="0.019"/>
+  <testcase name="presetCopiesPreserveOptionsAndIsolateEdits" classname="com.pratik.imagetap.SessionPresetTest" time="0.024"/>
+  <testcase name="presetsDialogRendersThreeSlots" classname="com.pratik.imagetap.SessionPresetTest" time="0.169"/>
+  <testcase name="popupHeightDoesNotFollowStatusAndPauseInvalidates" classname="com.pratik.imagetap.SessionPresetTest" time="0.075"/>
+  <testcase name="manualAndQuickPauseAreIndependent" classname="com.pratik.imagetap.SessionPresetTest" time="0.043"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

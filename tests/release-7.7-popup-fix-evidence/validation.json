@@ -1,0 +1,13 @@
+{
+  "tests": 200,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "lint": {
+    "Warning": 155
+  },
+  "versionName": "7.7",
+  "versionCode": 29,
+  "apkSHA256": "e39b340cc88dd9f88fe2dd0e4fc7a88816de5ed6f98741b65ef89c2e4d691995",
+  "physicalDeviceTested": false
+}

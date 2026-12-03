@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.pratik.imagetap.HelpGuide75Test" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-10-30T21:00:24" hostname="81913d2964de" time="8.431">
+  <properties/>
+  <testcase name="nextAndBackPreserveGuideOrder" classname="com.pratik.imagetap.HelpGuide75Test" time="6.268"/>
+  <testcase name="guideRendersWithNavigation" classname="com.pratik.imagetap.HelpGuide75Test" time="0.393"/>
+  <testcase name="homeShowsTaskChoicesAndAccessNextStep" classname="com.pratik.imagetap.HelpGuide75Test" time="0.445"/>
+  <testcase name="eachMainDestinationHasHelp" classname="com.pratik.imagetap.HelpGuide75Test" time="0.751"/>
+  <testcase name="everyGuideCanBeOpenedWithoutEnablingActions" classname="com.pratik.imagetap.HelpGuide75Test" time="0.574"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

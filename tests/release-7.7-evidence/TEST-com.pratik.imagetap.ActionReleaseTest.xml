@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.pratik.imagetap.ActionReleaseTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-10-30T03:21:01" hostname="fda85603f168" time="7.675">
+  <properties/>
+  <testcase name="strongestWinsEvenIfLowerMatchWasBeingConfirmed" classname="com.pratik.imagetap.ActionReleaseTest" time="4.943"/>
+  <testcase name="distinctEffectsRenderAndFadeWithoutInterceptingTouches" classname="com.pratik.imagetap.ActionReleaseTest" time="0.638"/>
+  <testcase name="tiesAreStableAndOnlyOneActionRuns" classname="com.pratik.imagetap.ActionReleaseTest" time="0.142"/>
+  <testcase name="actionArchivePreservesActionAndRejectsWrongCollection" classname="com.pratik.imagetap.ActionReleaseTest" time="0.061"/>
+  <testcase name="backAndHomeUseGlobalActionsNotTaps" classname="com.pratik.imagetap.ActionReleaseTest" time="0.115"/>
+  <testcase name="hubOpensEveryActionAndRetainsPresetTools" classname="com.pratik.imagetap.ActionReleaseTest" time="1.152"/>
+  <testcase name="previewAndPauseBlockNavigation" classname="com.pratik.imagetap.ActionReleaseTest" time="0.098"/>
+  <testcase name="centreSwipeUsesImageOnlyAsTrigger" classname="com.pratik.imagetap.ActionReleaseTest" time="0.086"/>
+  <testcase name="rejectedNavigationDoesNotCountOrLatch" classname="com.pratik.imagetap.ActionReleaseTest" time="0.089"/>
+  <testcase name="geometryClampsAndDetectsOverlayIntersections" classname="com.pratik.imagetap.ActionReleaseTest" time="0.02"/>
+  <testcase name="allSwipeDirectionsDispatchRealPaths" classname="com.pratik.imagetap.ActionReleaseTest" time="0.248"/>
+  <testcase name="legacyTapAndOtherActionsKeepIndependentSlots" classname="com.pratik.imagetap.ActionReleaseTest" time="0.048"/>
+  <testcase name="oldSharedPresetsImportAsTap" classname="com.pratik.imagetap.ActionReleaseTest" time="0.031"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

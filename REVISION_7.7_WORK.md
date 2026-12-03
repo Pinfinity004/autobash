@@ -1,0 +1,1 @@
+Build 29 complete. APK assembled and signed with existing identity. 200 Robolectric tests pass; pure scheduling/geometry checks pass; lint zero errors/155 warnings. Manual contains 18 chapters and exact 65 Java source files. Device compositor/gesture testing not performed. See tests/release-7.7-popup-fix-evidence for current validation.

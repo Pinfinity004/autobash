@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.pratik.imagetap.PopupFix77Test" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-10-31T11:52:40" hostname="4a12b447a00e" time="0.298">
+  <properties/>
+  <testcase name="windowPixelsMapWithoutStretching" classname="com.pratik.imagetap.PopupFix77Test" time="0.017"/>
+  <testcase name="refreshNeverHidesPanelEvenOnFailure" classname="com.pratik.imagetap.PopupFix77Test" time="0.043"/>
+  <testcase name="cancelledDragRestoresPositionAndPauseState" classname="com.pratik.imagetap.PopupFix77Test" time="0.021"/>
+  <testcase name="dragKeepsCountdownAndDoesNotClick" classname="com.pratik.imagetap.PopupFix77Test" time="0.025"/>
+  <testcase name="manualContainsEveryEngineAndNoScripts" classname="com.pratik.imagetap.PopupFix77Test" time="0.036"/>
+  <testcase name="gesturePassThroughRestoresFlagsWithoutHiding" classname="com.pratik.imagetap.PopupFix77Test" time="0.022"/>
+  <testcase name="fallbackExcludesCoveredControls" classname="com.pratik.imagetap.PopupFix77Test" time="0.016"/>
+  <testcase name="homeOffersManualAndNoSketchButton" classname="com.pratik.imagetap.PopupFix77Test" time="0.083"/>
+  <testcase name="overdueDragWaitsForReleaseWithoutBurst" classname="com.pratik.imagetap.PopupFix77Test" time="0.034"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

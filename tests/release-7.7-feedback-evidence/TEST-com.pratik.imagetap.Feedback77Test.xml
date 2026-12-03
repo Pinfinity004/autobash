@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.pratik.imagetap.Feedback77Test" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-10-30T21:00:42" hostname="81913d2964de" time="0.66">
+  <properties/>
+  <testcase name="guideKeepsWindowAcrossSteps" classname="com.pratik.imagetap.Feedback77Test" time="0.126"/>
+  <testcase name="smartPracticeSavesTransparentSample" classname="com.pratik.imagetap.Feedback77Test" time="0.139"/>
+  <testcase name="nervesHaveIndependentSchedules" classname="com.pratik.imagetap.Feedback77Test" time="0.014"/>
+  <testcase name="captureVeilRestoresOnlyOwnedViews" classname="com.pratik.imagetap.Feedback77Test" time="0.012"/>
+  <testcase name="chronoPracticeStartsWithBlankSlate" classname="com.pratik.imagetap.Feedback77Test" time="0.096"/>
+  <testcase name="resizingAutoTapRetainsGeometry" classname="com.pratik.imagetap.Feedback77Test" time="0.171"/>
+  <testcase name="homeExposesDirectStart" classname="com.pratik.imagetap.Feedback77Test" time="0.054"/>
+  <testcase name="chronoPanelOmitsQuickSave" classname="com.pratik.imagetap.Feedback77Test" time="0.047"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

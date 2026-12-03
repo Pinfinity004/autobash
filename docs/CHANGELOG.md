@@ -4,6 +4,24 @@ Reconstructed from the build transcript of the original ChatGPT session
 (2026-10-22 → 2026-10-28). Early versions were not individually tagged, so the
 0.x/ImageTap rows are grouped.
 
+## AutoBash 7.7 — November 2026
+
+- Routine screenshot capture no longer hides and restores the floating controls. On Android
+  14+ the service captures the focused window without accessibility overlays, maps it to
+  display coordinates and excludes uncaptured margins; a changed window triggers recapture
+  rather than stretching stale pixels.
+- On Android 11–13, and when window info is missing, the fallback keeps controls visible and
+  excludes the area they cover — content underneath the panel cannot be recognised, so move
+  it off your targets.
+- Intersecting gestures briefly make the controls non-touchable, then restore them on
+  completion, cancellation or timeout.
+- Side timer: dragging the button no longer toggles Play/Pause or restarts its deadline. A
+  due action waits for release and fires once, with no catch-up burst; cancelling a drag
+  restores the original position.
+- The sketch guides and their buttons are gone, replaced by a searchable offline **Manual**
+  of 18 chapters with expandable source listings.
+- 200 Android/Robolectric tests passed. Lint: 0 errors, 155 warnings.
+
 ## AutoBash 7.6 — 2026-10-28
 
 - Floating controls rebuilt: dedicated Pause/Stop row, separate full-width Quick save,

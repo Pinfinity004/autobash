@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.pratik.imagetap.PopupSize74Test" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-10-30T21:00:45" hostname="81913d2964de" time="0.069">
+  <properties/>
+  <testcase name="clampKeepsWindowInsideScreen" classname="com.pratik.imagetap.PopupSize74Test" time="0.014"/>
+  <testcase name="independentPreferencesAndDefault" classname="com.pratik.imagetap.PopupSize74Test" time="0.02"/>
+  <testcase name="scaleChangesMeasuredGeometryAndText" classname="com.pratik.imagetap.PopupSize74Test" time="0.02"/>
+  <testcase name="requestedLargeSizeFitsShortDisplay" classname="com.pratik.imagetap.PopupSize74Test" time="0.014"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

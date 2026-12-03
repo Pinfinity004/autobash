@@ -1,0 +1,86 @@
+[
+  {
+    "file": "guide_auto.mp4",
+    "programs": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 480,
+        "height": 640
+      }
+    ],
+    "format": {
+      "duration": "16.000000"
+    }
+  },
+  {
+    "file": "guide_settings.mp4",
+    "programs": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 480,
+        "height": 640
+      }
+    ],
+    "format": {
+      "duration": "16.000000"
+    }
+  },
+  {
+    "file": "guide_smart.mp4",
+    "programs": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 480,
+        "height": 640
+      }
+    ],
+    "format": {
+      "duration": "16.000000"
+    }
+  },
+  {
+    "file": "guide_backup.mp4",
+    "programs": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 480,
+        "height": 640
+      }
+    ],
+    "format": {
+      "duration": "16.000000"
+    }
+  },
+  {
+    "file": "guide_chrono.mp4",
+    "programs": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 480,
+        "height": 640
+      }
+    ],
+    "format": {
+      "duration": "16.000000"
+    }
+  },
+  {
+    "file": "guide_regions.mp4",
+    "programs": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 480,
+        "height": 640
+      }
+    ],
+    "format": {
+      "duration": "16.000000"
+    }
+  }
+]

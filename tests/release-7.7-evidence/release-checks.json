@@ -1,0 +1,19 @@
+{
+  "tests": {
+    "tests": 190,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "lint": {
+    "Warning": 160
+  },
+  "apk_sha256": "0e55e792e580a50861bc5bcadd6e9b249138e583a81c1d20fe95051b87214018",
+  "native_libraries": [
+    "lib/arm64-v8a/libc++_shared.so",
+    "lib/arm64-v8a/libopencv_java4.so",
+    "lib/x86_64/libc++_shared.so",
+    "lib/x86_64/libopencv_java4.so"
+  ],
+  "signing": "Signer #1 certificate DN: CN=ImageTap Personal Development\nSigner #1 certificate SHA-256 digest: a864d8961f62522dcc7dd8db9ac1f62cd6ab7d8955988f4428b9aea0f8f67a72\nSigner #1 certificate SHA-1 digest: 747f4d9807670eb6b01d0eecf9b688dfa8bfbc08\nSigner #1 certificate MD5 digest: 805ba89b5407f10f7e68dd361deee079\n"
+}

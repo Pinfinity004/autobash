@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.pratik.imagetap.AutoBashUiTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-10-30T03:21:08" hostname="fda85603f168" time="1.481">
+  <properties/>
+  <testcase name="compactMenuTargetsRemainInsideBounds" classname="com.pratik.imagetap.AutoBashUiTest" time="0.136"/>
+  <testcase name="orbitPresetsAndBackWork" classname="com.pratik.imagetap.AutoBashUiTest" time="0.265"/>
+  <testcase name="fastSearchDefaultsOnAndCanBeCompared" classname="com.pratik.imagetap.AutoBashUiTest" time="0.338"/>
+  <testcase name="brainOpensMenuAndRoutesToImages" classname="com.pratik.imagetap.AutoBashUiTest" time="0.164"/>
+  <testcase name="nervesReactToTimeAndTouch" classname="com.pratik.imagetap.AutoBashUiTest" time="0.1"/>
+  <testcase name="expandedMenuSurvivesRotation" classname="com.pratik.imagetap.AutoBashUiTest" time="0.278"/>
+  <testcase name="reduceMotionStopsAmbientChange" classname="com.pratik.imagetap.AutoBashUiTest" time="0.069"/>
+  <testcase name="launcherBrainRenders" classname="com.pratik.imagetap.AutoBashUiTest" time="0.13"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

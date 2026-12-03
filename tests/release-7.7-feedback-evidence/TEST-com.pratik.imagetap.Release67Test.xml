@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.pratik.imagetap.Release67Test" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-10-30T21:00:47" hostname="81913d2964de" time="0.62">
+  <properties/>
+  <testcase name="sixTargetsUseThreeColumnTilesAndKeepActions" classname="com.pratik.imagetap.Release67Test" time="0.224"/>
+  <testcase name="transferPausePreservesManualPause" classname="com.pratik.imagetap.Release67Test" time="0.028"/>
+  <testcase name="launcherPreferenceSwitchesDuringSession" classname="com.pratik.imagetap.Release67Test" time="0.047"/>
+  <testcase name="androidThrottleAdaptsWithoutStopping" classname="com.pratik.imagetap.Release67Test" time="0.018"/>
+  <testcase name="enabledHeadersGlowWithoutReplacingListener" classname="com.pratik.imagetap.Release67Test" time="0.027"/>
+  <testcase name="duplicateSliderIncludes80And100" classname="com.pratik.imagetap.Release67Test" time="0.075"/>
+  <testcase name="pulseSliderReachesOneTenth" classname="com.pratik.imagetap.Release67Test" time="0.171"/>
+  <testcase name="compactLauncherDragsAndStops" classname="com.pratik.imagetap.Release67Test" time="0.03"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

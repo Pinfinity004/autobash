@@ -17,12 +17,13 @@ public final class VisionMatcher {
     /** Worker-confined, bounded cache. Templates are immutable while cached. */
     public static final class Cache implements AutoCloseable {
         private final LinkedHashMap<String,Prepared> entries=new LinkedHashMap<>(32,.75f,true);
-        private long bytes;
+        private long bytes;private final long budget;
+        public Cache(){this(32L*1024*1024);}Cache(long budget){this.budget=Math.max(1,budget);}
         Prepared get(Mat source,int w,int h,boolean down){
             String key=source.nativeObj+":"+w+":"+h+":"+down;
             Prepared p=entries.get(key);if(p!=null)return p;
             p=new Prepared(source,w,h,down);entries.put(key,p);bytes+=p.bytes;
-            while(entries.size()>1024||bytes>32L*1024*1024){
+            while(entries.size()>1024||bytes>budget){
                 String first=entries.keySet().iterator().next();if(first.equals(key))break;
                 Prepared old=entries.remove(first);bytes-=old.bytes;old.close();
             }
