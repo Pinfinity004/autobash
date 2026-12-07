@@ -1,11 +1,14 @@
 {
-  "cli": { "appVersionSource": "local" },
+  "cli": {
+    "appVersionSource": "local"
+  },
   "build": {
     "preview": {
       "distribution": "internal",
       "environment": "preview",
       "withoutCredentials": true,
       "android": {
+        "image": "ubuntu-22.04-jdk-17-ndk-r26b",
         "config": "native-android.yml",
         "buildType": "apk"
       }
