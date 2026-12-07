@@ -1,0 +1,14 @@
+{
+  "cli": { "appVersionSource": "local" },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "environment": "preview",
+      "withoutCredentials": true,
+      "android": {
+        "config": "native-android.yml",
+        "buildType": "apk"
+      }
+    }
+  }
+}
