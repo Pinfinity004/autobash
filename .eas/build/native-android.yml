@@ -1,0 +1,19 @@
+build:
+  name: AutoBash native Android preview
+  steps:
+    - eas/checkout
+    - run:
+        name: Restore existing signing key from protected file variable
+        command: |
+          set -eu
+          test -n "${AUTOBASH_KEYSTORE_FILE:-}" || { echo 'Configure AUTOBASH_KEYSTORE_FILE as an EAS file environment variable before building.'; exit 1; }
+          mkdir -p signing
+          cp "$AUTOBASH_KEYSTORE_FILE" signing/development.jks
+          chmod 600 signing/development.jks
+    - run:
+        name: Build existing native app
+        command: bash ./gradlew --no-daemon :app:assembleDebug
+    - eas/upload_artifact:
+        inputs:
+          type: application-archive
+          path: app/build/outputs/apk/debug/app-debug.apk
