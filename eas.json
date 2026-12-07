@@ -11,6 +11,9 @@
         "image": "ubuntu-22.04-jdk-17-ndk-r26b",
         "config": "native-android.yml",
         "buildType": "apk"
+      },
+      "env": {
+        "GRADLE_USER_HOME": "/home/expo/workingdir/autobash-gradle"
       }
     }
   }
