@@ -1,0 +1,15 @@
+.git/
+.gradle/
+.idea/
+node_modules/
+local.properties
+**/build/
+signing/
+*.jks
+*.keystore
+*.p12
+*.pem
+.env
+.env.*
+credentials.json
+*service-account*.json
