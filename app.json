@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "AutoBash",
+    "slug": "autobash",
+    "owner": "pinfinity04",
+    "android": { "package": "com.pratik.imagetap.v7" },
+    "extra": { "eas": { "projectId": "1e1d0fc5-8d0f-4c7c-b804-8f7a7f9effa5" } }
+  }
+}
