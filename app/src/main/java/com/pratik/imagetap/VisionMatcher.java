@@ -8,6 +8,7 @@ import java.util.*;
 public final class VisionMatcher {
     public static final class Hit {
         public final int x,y,width,height,accuracy;public final double score;
+        long mirageChecksum=-1;
         Hit(int x,int y,int w,int h,double score,int accuracy){this.x=x;this.y=y;width=w;height=h;this.score=score;this.accuracy=accuracy;}
     }
     public static Mat fromArgb(int[] pixels,int width,int height){

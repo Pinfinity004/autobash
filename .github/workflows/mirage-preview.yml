@@ -1,0 +1,48 @@
+name: AutoBash Mirage preview APK
+on:
+  push:
+    branches: [build/mirage-fallback]
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+      - name: Build preview and run fallback tests
+        run: bash gradlew :app:assembleDebug :app:testDebugUnitTest --tests com.pratik.imagetap.MirageFallbackTest --stacktrace
+      - name: Verify signed APK and model
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk AutoBash-Mirage-Preview.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs AutoBash-Mirage-Preview.apk
+          unzip -p AutoBash-Mirage-Preview.apk assets/mirage.cact | sha256sum | grep '^4249a0f7515272ff76b9414bec17d7e7daf84b15b66c7fb4f17fce1e66f9f237 '
+          unzip -Z1 AutoBash-Mirage-Preview.apk | grep -Fx lib/arm64-v8a/libautobash_mirage.so
+          sha256sum AutoBash-Mirage-Preview.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoBash-Mirage-Preview
+          path: AutoBash-Mirage-Preview.apk
+  download:
+    needs: android
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: AutoBash-Mirage-Preview
+      - name: Provide direct mobile download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "mirage-preview-${GITHUB_RUN_ID}" AutoBash-Mirage-Preview.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "AutoBash Mirage Preview" --notes "Android ARM64 preview with Mirage fallback. Installs alongside the regular AutoBash app."

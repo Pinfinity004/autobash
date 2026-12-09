@@ -85,6 +85,7 @@ public class TapService extends AccessibilityService {
     private int attempt; private Runnable pendingCapture,watchdog;
     private Future<?> work;private final CaptureGate captureGate=new CaptureGate();
     private String coverage="";
+    private final MirageFallback mirage=new MirageFallback();
     private ScanEngine scanEngine;private long captureMillis;
     private final Map<String,String> fingerprints=new HashMap<>();
     private String fingerprint(File file){
@@ -342,7 +343,9 @@ public class TapService extends AccessibilityService {
                 long preparedMs=(System.nanoTime()-preparation)/1000000;
                 ScanEngine.Result result=scanEngine.scan(original,jobs,fallbackAccuracy,areas,hybrid,alternate,()->!current(token),count->{if(count%4==0||count==files.length)main.post(()->{if(current(token)&&pulseLabel!=null&&count>displayed[0]){displayed[0]=count;pulseLabel.setText("Checking targets · "+count+"/"+files.length);if(pulseProgress!=null){pulseProgress.setIndeterminate(false);pulseProgress.setProgress(count*1000/Math.max(1,files.length));}}});});
                 if(!current(token))return;
-                for(int i=0;i<files.length;i++){if(result.hits[i]!=null)tracking.put(files[i].getAbsolutePath(),result.hits[i]);else tracking.remove(files[i].getAbsolutePath());}
+                mirage.search(getAssets(),original,jobs,result,areas,fallbackAccuracy,()->!current(token));
+                if(!current(token))return;
+                for(int i=0;i<files.length;i++){if(result.hits[i]!=null && result.hits[i].mirageChecksum<0)tracking.put(files[i].getAbsolutePath(),result.hits[i]);else tracking.remove(files[i].getAbsolutePath());}
                 main.post(()->{if(!current(token))return;coverage="Capture "+captureTime+" · Prep "+preparedMs+" · Search "+result.millis+" ms\n"+files.length+" targets / "+result.unique+" searches · "+result.workers+" workers";if(scanStats!=null)scanStats.setText(coverage);
                     boolean matched=false;for(VisionMatcher.Hit h:result.hits)if(h!=null){matched=true;break;}if(!matched){focus(null,"");setStatus(result.diagnostic);}
                     finish(result.hits,result.checked,originalW,originalH,token,limit,scannedRegions,scannedUseRegions,result.diagnostic,capturedAt,true);
@@ -370,7 +373,15 @@ public class TapService extends AccessibilityService {
                         for(int i=0;i<files.length;i++)if(pending.hits[i]!=null){
                             if(!current(token))return;
                             if(System.nanoTime()>deadline){complete=false;break;}
-                            Mat target=template(files[i]);checked[i]=true;if(target==null)continue;
+                            checked[i]=true;
+                            VisionMatcher.Hit candidate=pending.hits[i];
+                            if(candidate.mirageChecksum>=0){
+                                org.opencv.core.Rect box=new org.opencv.core.Rect(candidate.x,candidate.y,candidate.width,candidate.height);
+                                int needed=MirageFallback.threshold(box,pending.width,pending.height,TargetOptions.load(this,files[i]).area,areas,accuracy);
+                                if(candidate.score>=needed && MirageFallback.checksum(frame.original,box)==candidate.mirageChecksum)verified[i]=candidate;
+                                continue;
+                            }
+                            Mat target=template(files[i]);if(target==null)continue;
                             VisionMatcher.Hit old=pending.hits[i];VisionMatcher.Frame chosen=frame;
                             if(Math.min(old.width,old.height)*frame.factor<24){if(fine==null){fine=new VisionMatcher.Frame(frame.original.clone(),pending.width,accuracy,areas,preparedCache);fine.cancelled=frame.cancelled;}chosen=fine;}
                             verified[i]=VisionMatcher.recheck(chosen,target,old,TargetOptions.load(this,files[i]).area,deadline);
